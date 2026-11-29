@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#12122a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RV Team">
+<link rel="manifest" href="/team-manifest.json">
+<link rel="apple-touch-icon" href="/rv-appblack-purple-background.png">
+<link rel="icon" href="/rv-appblack-purple-background.png">
+<title>Rockville Team</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --black:#08080f; --navy:#0d0d1f; --dark:#12122a; --mid:#1a1a3a; --kaart:#1c1c3d; --veld:#2a2a4d;
+  --purple:#6b21d6; --purple-light:#8b44e8; --purple-glow:#a855f7;
+  --amber:#c8840a; --amber-glow:#f5b942;
+  --cream:#f0e6d0; --cream-dim:#a89878; --white:#fafafa;
+  --groen:#1f7a3d; --groen-licht:#4ade80;
+  --rood:#8b2020; --rood-licht:#f87171;
+  --oranje-licht:#fb923c;
+  --rand:rgba(168,85,247,0.28);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{background:#121228;}
+body{color:var(--cream);font-family:'Oswald',sans-serif;font-weight:300;font-size:16px;line-height:1.5;
+  padding-bottom:calc(76px + env(safe-area-inset-bottom));}
+button,input,select,textarea{font-family:'Oswald',sans-serif;font-size:1rem;}
+.verborgen{display:none !important;}
+
+/* ---------- INLOG ---------- */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
+.login-box{background:var(--kaart);border:1px solid var(--rand);padding:40px 30px;max-width:380px;width:100%;text-align:center;box-shadow:0 12px 48px rgba(0,0,0,0.4);}
+.login-box img{width:84px;height:84px;border-radius:50%;margin-bottom:18px;filter:drop-shadow(0 0 20px rgba(107,33,214,0.7));}
+.login-box h1{font-family:'Bebas Neue',sans-serif;font-size:2rem;color:var(--white);letter-spacing:0.05em;}
+.login-box .sub{font-size:0.7rem;letter-spacing:0.3em;text-transform:uppercase;color:var(--purple-glow);margin-bottom:24px;}
+.login-box p{font-size:0.92rem;color:rgba(255,255,255,0.8);margin-bottom:14px;}
+.code-veld{letter-spacing:0.5em;text-align:center;font-size:1.5rem !important;}
+.login-fout{color:var(--rood-licht);font-size:0.88rem;margin-top:12px;min-height:20px;}
+.link-knop{background:none;border:none;color:var(--purple-glow);font-size:0.85rem;margin-top:14px;cursor:pointer;text-decoration:underline;}
+
+/* ---------- VELDEN & KNOPPEN ---------- */
+input,select,textarea{width:100%;background:var(--veld);border:1px solid rgba(168,85,247,0.35);color:var(--white);padding:12px 13px;outline:none;border-radius:0;-webkit-appearance:none;appearance:none;}
+select{background-image:linear-gradient(45deg,transparent 50%,#a855f7 50%),linear-gradient(135deg,#a855f7 50%,transparent 50%);background-position:calc(100% - 18px) 52%,calc(100% - 13px) 52%;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px;}
+input:focus,select:focus,textarea:focus{border-color:var(--purple-glow);background:#31315a;}
+input::placeholder,textarea::placeholder{color:rgba(240,230,208,0.45);}
+input[type=checkbox]{width:22px;height:22px;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--purple);flex:none;}
+label.veld{display:block;margin-bottom:12px;}
+label.veld span{display:block;font-size:0.68rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--cream-dim);margin-bottom:4px;}
+.rij{display:flex;gap:10px;}
+.rij > *{flex:1;}
+.vink{display:flex;gap:10px;align-items:flex-start;margin:6px 0 14px;font-size:0.92rem;color:rgba(255,255,255,0.88);}
+
+.knop{display:inline-block;background:var(--purple);color:var(--white);font-weight:600;font-size:0.8rem;letter-spacing:0.16em;text-transform:uppercase;border:1px solid var(--purple);padding:13px 16px;cursor:pointer;text-align:center;}
+.knop:hover{background:var(--purple-light);}
+.knop.vol{width:100%;}
+.knop.licht{background:transparent;color:var(--cream);border-color:var(--rand);}
+.knop.ok{background:rgba(20,80,40,0.6);border-color:rgba(74,222,128,0.7);color:#86efac;}
+.knop.nee{background:rgba(90,25,25,0.6);border-color:rgba(248,113,113,0.6);color:#fca5a5;}
+.knop.klein{padding:8px 12px;font-size:0.7rem;}
+.knop:disabled{opacity:0.45;cursor:not-allowed;}
+
+/* ---------- KOP ---------- */
+header{background:rgba(8,8,15,0.96);border-bottom:1px solid rgba(107,33,214,0.25);padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:50;}
+.merk{display:flex;align-items:center;gap:10px;}
+.merk img{width:36px;height:36px;border-radius:50%;}
+.merk-naam{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:0.06em;color:var(--white);line-height:1;}
+.merk-rol{font-size:0.62rem;letter-spacing:0.22em;text-transform:uppercase;color:var(--purple-glow);}
+.uitlog{background:transparent;border:1px solid var(--rand);color:#c4b59a;font-size:0.66rem;letter-spacing:0.15em;text-transform:uppercase;padding:7px 12px;cursor:pointer;}
+
+/* ---------- ONDERBALK ---------- */
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(8,8,15,0.98);border-top:1px solid rgba(107,33,214,0.3);display:flex;z-index:60;padding-bottom:env(safe-area-inset-bottom);}
+nav button{flex:1;background:none;border:none;color:#9b8f78;padding:10px 4px 9px;cursor:pointer;font-size:0.66rem;letter-spacing:0.12em;text-transform:uppercase;position:relative;}
+nav button .ic{display:block;font-size:1.35rem;line-height:1.2;margin-bottom:1px;}
+nav button.actief{color:var(--purple-glow);}
+nav .bolletje{position:absolute;top:6px;left:calc(50% + 8px);background:var(--amber-glow);color:#000;font-size:0.62rem;font-weight:600;border-radius:9px;min-width:17px;height:17px;line-height:17px;padding:0 4px;letter-spacing:0;}
+
+main{max-width:900px;margin:0 auto;padding:16px;}
+h2{font-family:'Bebas Neue',sans-serif;font-size:1.7rem;letter-spacing:0.05em;color:var(--white);line-height:1.1;}
+.sub-kop{font-size:0.7rem;letter-spacing:0.22em;text-transform:uppercase;color:var(--cream-dim);margin:22px 0 8px;}
+.leeg{color:var(--cream-dim);font-size:0.92rem;padding:10px 0;}
+.melding{background:rgba(245,185,66,0.1);border:1px solid rgba(245,185,66,0.4);border-left:4px solid var(--amber-glow);padding:11px 14px;margin-bottom:8px;font-size:0.9rem;color:#fde7b0;}
+.melding.rood{background:rgba(248,113,113,0.1);border-color:rgba(248,113,113,0.4);border-left-color:var(--rood-licht);color:#fecaca;}
+.melding.paars{background:rgba(168,85,247,0.12);border-color:var(--rand);border-left-color:var(--purple-glow);color:#e9d5ff;}
+
+/* ---------- WEEK ---------- */
+.week-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;}
+.week-nav .titel{text-align:center;flex:1;}
+.week-nav .titel small{display:block;font-size:0.72rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--cream-dim);}
+.pijl{background:var(--kaart);border:1px solid var(--rand);color:var(--white);width:44px;height:44px;font-size:1.2rem;cursor:pointer;}
+
+.uren-blok{background:var(--kaart);border:1px solid var(--rand);padding:12px 14px;margin-bottom:16px;}
+.uren-rij{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(168,85,247,0.1);font-size:0.92rem;}
+.uren-rij:last-child{border-bottom:none;}
+.uren-rij .balk{grid-column:1/-1;height:5px;background:rgba(255,255,255,0.08);position:relative;}
+.uren-rij .balk i{position:absolute;left:0;top:0;bottom:0;}
+.kleur-groen{color:var(--groen-licht);} .kleur-oranje{color:var(--oranje-licht);} .kleur-rood{color:var(--rood-licht);} .kleur-grijs{color:var(--cream-dim);}
+.bg-groen{background:var(--groen-licht);} .bg-oranje{background:var(--oranje-licht);} .bg-rood{background:var(--rood-licht);} .bg-grijs{background:var(--cream-dim);}
+
+.dag{margin-bottom:14px;}
+.dag-kop{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid rgba(107,33,214,0.25);margin-bottom:6px;}
+.dag-kop .naam{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:0.05em;color:var(--amber-glow);}
+.dag.vandaag .dag-kop .naam{color:var(--purple-glow);}
+.dag-kop .extra{font-size:0.78rem;color:rgba(255,255,255,0.7);text-align:right;}
+.dienst{display:flex;align-items:center;gap:12px;background:var(--kaart);border:1px solid rgba(168,85,247,0.18);border-left:5px solid var(--purple-glow);padding:10px 12px;margin-bottom:3px;cursor:default;}
+.dienst.klikbaar{cursor:pointer;}
+.dienst.mijn{background:#2d1f5e;border-color:rgba(168,85,247,0.5);}
+.dienst.aanvraag{border-style:dashed;}
+.dienst.geweigerd{opacity:0.5;text-decoration:line-through;}
+.dienst .tijd{font-family:'Bebas Neue',sans-serif;font-size:1.15rem;color:var(--white);min-width:88px;letter-spacing:0.03em;}
+.dienst .wie{flex:1;color:var(--white);font-weight:400;}
+.dienst .wie small{display:block;font-weight:300;color:var(--cream-dim);font-size:0.78rem;}
+.etiket{font-size:0.6rem;letter-spacing:0.14em;text-transform:uppercase;padding:2px 7px;border:1px solid;white-space:nowrap;}
+.etiket.aanvraag{border-color:rgba(245,185,66,0.6);color:var(--amber-glow);}
+.etiket.geweigerd{border-color:rgba(248,113,113,0.6);color:var(--rood-licht);}
+.etiket.open{border-color:rgba(74,222,128,0.6);color:var(--groen-licht);}
+.plus{width:100%;background:transparent;border:1px dashed var(--rand);color:var(--purple-glow);padding:9px;cursor:pointer;font-size:0.74rem;letter-spacing:0.16em;text-transform:uppercase;}
+.afwezig-regel{font-size:0.8rem;color:var(--cream-dim);padding:2px 2px 4px;}
+
+/* ---------- LIJSTKAARTEN ---------- */
+.kaart{background:var(--kaart);border:1px solid rgba(168,85,247,0.2);padding:12px 14px;margin-bottom:4px;}
+.kaart.klikbaar{cursor:pointer;}
+.kaart .boven{display:flex;justify-content:space-between;gap:10px;align-items:baseline;}
+.kaart .titel{color:var(--white);font-weight:400;}
+.kaart .klein{font-size:0.84rem;color:rgba(255,255,255,0.72);}
+.kaart .knoppen{display:flex;gap:6px;margin-top:10px;}
+.kaart .knoppen .knop{flex:1;}
+.kaart a{color:var(--white);text-decoration:none;border-bottom:1px solid rgba(255,255,255,0.3);}
+
+.segment{display:flex;gap:2px;margin-bottom:14px;}
+.segment button{flex:1;background:var(--kaart);border:1px solid var(--rand);color:#c4b59a;padding:10px 6px;font-size:0.72rem;letter-spacing:0.12em;text-transform:uppercase;cursor:pointer;}
+.segment button.actief{background:var(--purple);border-color:var(--purple);color:var(--white);}
+
+/* ---------- VENSTER ---------- */
+.venster-achter{position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:100;display:flex;align-items:flex-end;justify-content:center;}
+.venster{background:#17173a;border-top:2px solid var(--purple);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;padding:20px 18px calc(22px + env(safe-area-inset-bottom));}
+.venster h3{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:0.05em;color:var(--white);margin-bottom:12px;}
+.venster .knoppen{display:flex;gap:8px;margin-top:8px;}
+.venster .knoppen .knop{flex:1;}
+@media(min-width:700px){.venster-achter{align-items:center;}.venster{border:1px solid var(--rand);border-top:2px solid var(--purple);}}
+
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0b0b18;border:1px solid var(--purple-glow);color:var(--white);padding:10px 16px;font-size:0.9rem;z-index:200;max-width:90vw;text-align:center;}
+.toast.fout{border-color:var(--rood-licht);}
+</style>
+</head>
+<body>
+
+<!-- ============ INLOG ============ -->
+<div id="login" class="verborgen">
+  <div class="login-box">
+    <img src="/rockville-logo-2025.png" alt="Rockville Café">
+    <h1>Rockville Team</h1>
+    <div class="sub">Personeel</div>
+
+    <div id="stapEmail">
+      <p>Vul je e-mailadres in. Je krijgt een inlogcode per mail.</p>
+      <input type="email" id="inEmail" placeholder="E-mailadres" autocomplete="email" inputmode="email">
+      <button class="knop vol" style="margin-top:10px" id="knopCode">Stuur mij een code</button>
+    </div>
+
+    <div id="stapCode" class="verborgen">
+      <p>We hebben een code gestuurd naar <b id="codeNaar"></b>. Kijk ook even in je spam.</p>
+      <input type="text" id="inCode" class="code-veld" placeholder="••••••" inputmode="numeric" autocomplete="one-time-code" maxlength="10">
+      <button class="knop vol" style="margin-top:10px" id="knopInloggen">Inloggen</button>
+      <button class="link-knop" id="knopTerug">Ander e-mailadres</button>
+    </div>
+
+    <div class="login-fout" id="loginFout"></div>
+  </div>
+</div>
+
+<!-- ============ GEEN TOEGANG ============ -->
+<div id="geenToegang" class="verborgen">
+  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;">
+    <div class="login-box">
+      <img src="/rockville-logo-2025.png" alt="">
+      <h1>Geen toegang</h1>
+      <p style="margin-top:14px">Dit account staat (nog) niet in het team. Vraag je leidinggevende om je toe te voegen.</p>
+      <button class="knop vol" onclick="uitloggen()">Uitloggen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" class="verborgen">
+  <header>
+    <div class="merk">
+      <img src="/rockville-logo-2025.png" alt="">
+      <div>
+        <div class="merk-naam" id="kopNaam">Rockville Team</div>
+        <div class="merk-rol" id="kopRol"></div>
+      </div>
+    </div>
+    <button class="uitlog" onclick="uitloggen()">Uitloggen</button>
+  </header>
+
+  <main id="scherm"></main>
+
+  <nav>
+    <button data-tab="rooster" class="actief"><span class="ic">📅</span>Rooster<span class="bolletje verborgen" id="bolRooster"></span></button>
+    <button data-tab="afwezig"><span class="ic">🌴</span>Afwezig<span class="bolletje verborgen" id="bolAfwezig"></span></button>
+    <button data-tab="reserveringen"><span class="ic">🍽️</span>Reserv.</button>
+    <button data-tab="team"><span class="ic">👥</span>Team<span class="bolletje verborgen" id="bolTeam"></span></button>
+  </nav>
+</div>
+
+<div id="venster"></div>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const SUPABASE_URL = 'https://rylguyuoydducktuvaas.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_AjgrF-O0K3uOz7F8XG84Iw_YJlc-gmd';
+const db = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, storageKey: 'rv-team' }
+});
+
+// ============ HULPJES ============
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? '').replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const vanYmd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const plusDagen = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const maandag = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const w = (x.getDay() + 6) % 7; return plusDagen(x, -w); };
+const DAGEN = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
+const DAG_KORT = ['zo','ma','di','wo','do','vr','za'];
+const MAANDEN = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const datumMooi = s => { const d = vanYmd(s); return `${DAG_KORT[d.getDay()]} ${d.getDate()} ${MAANDEN[d.getMonth()]}`; };
+const tijd = t => (t || '').slice(0,5);
+const vandaag = () => ymd(new Date());
+const dagenTot = s => Math.round((vanYmd(s) - vanYmd(vandaag())) / 86400000);
+const urenTekst = u => (Math.round(u * 10) / 10).toString().replace('.', ',');
+const weeknummer = d => { const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const dn = x.getUTCDay() || 7; x.setUTCDate(x.getUTCDate() + 4 - dn); const j = new Date(Date.UTC(x.getUTCFullYear(),0,1)); return Math.ceil(((x - j) / 86400000 + 1) / 7); };
+const SOORT = { niet_beschikbaar: 'Niet beschikbaar', vakantie: 'Vakantie', ziek: 'Ziek' };
+const DAGDEEL = { hele_dag: 'hele dag', dag: 'overdag', avond: '’s avonds' };
+const CONTRACT = { vast: 'Vaste uren', minmax: 'Min-max', oproep: 'Oproepkracht' };
+const ROL = { eigenaar: 'Eigenaar', manager: 'Manager', medewerker: 'Medewerker' };
+
+function toast(tekst, fout = false){
+  const t = document.createElement('div');
+  t.className = 'toast' + (fout ? ' fout' : '');
+  t.textContent = tekst;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), fout ? 4500 : 2500);
+}
+function venster(html){
+  $('venster').innerHTML = `<div class="venster-achter" id="vensterAchter"><div class="venster">${html}</div></div>`;
+  $('vensterAchter').addEventListener('click', e => { if (e.target.id === 'vensterAchter') sluitVenster(); });
+}
+window.sluitVenster = () => { $('venster').innerHTML = ''; };
+function foutmelding(error){
+  const m = error?.message || String(error);
+  if (m.includes('eigenaar')) return m;
+  if (m.includes('row-level security')) return 'Dat mag je niet met jouw rol.';
+  return 'Er ging iets mis: ' + m;
+}
+
+// ============ STAAT ============
+const S = {
+  ik: null, beheer: false,
+  tab: 'rooster',
+  week: maandag(new Date()),
+  medewerkers: [], gegevens: {}, types: [], diensten: [], afwezig: [], reserveringen: [],
+  afwezigFilter: 'open', resFilter: 'vandaag'
+};
+
+// ============ INLOGGEN ============
+let inlogEmail = '';
+$('knopCode').onclick = async () => {
+  const email = $('inEmail').value.trim().toLowerCase();
+  const fout = $('loginFout'); fout.textContent = '';
+  if (!email.includes('@')) { fout.textContent = 'Vul een geldig e-mailadres in.'; return; }
+  $('knopCode').disabled = true;
+  const { data: mag, error: e1 } = await db.rpc('mag_inloggen', { p_email: email });
+  if (e1 || !mag) {
+    $('knopCode').disabled = false;
+    fout.textContent = 'Dit e-mailadres staat niet in het team. Vraag je leidinggevende om je toe te voegen.';
+    return;
+  }
+  const { error } = await db.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  $('knopCode').disabled = false;
+  if (error) {
+    fout.textContent = error.status === 429
+      ? 'Er zijn net te veel codes verstuurd. Wacht een paar minuten en probeer het opnieuw.'
+      : 'Versturen mislukt: ' + error.message;
+    return;
+  }
+  inlogEmail = email;
+  $('codeNaar').textContent = email;
+  $('stapEmail').classList.add('verborgen');
+  $('stapCode').classList.remove('verborgen');
+  $('inCode').focus();
+};
+$('inEmail').addEventListener('keydown', e => { if (e.key === 'Enter') $('knopCode').click(); });
+$('knopTerug').onclick = () => {
+  $('stapCode').classList.add('verborgen'); $('stapEmail').classList.remove('verborgen');
+  $('loginFout').textContent = '';
+};
+$('knopInloggen').onclick = async () => {
+  const token = $('inCode').value.replace(/\s/g, '');
+  const fout = $('loginFout'); fout.textContent = '';
+  if (token.length < 6) { fout.textContent = 'Vul de code uit de mail in.'; return; }
+  $('knopInloggen').disabled = true;
+  const { error } = await db.auth.verifyOtp({ email: inlogEmail, token, type: 'email' });
+  $('knopInloggen').disabled = false;
+  if (error) { fout.textContent = 'Die code klopt niet of is verlopen. Vraag een nieuwe aan.'; return; }
+  start();
+};
+$('inCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('knopInloggen').click(); });
+
+window.uitloggen = async () => { await db.auth.signOut(); location.reload(); };
+
+// ============ OPSTARTEN ============
+async function start(){
+  await db.rpc('koppel_mijn_account');
+  const { data: { user } } = await db.auth.getUser();
+  const { data: ik } = await db.from('medewerkers').select('*').eq('user_id', user.id).maybeSingle();
+  $('login').classList.add('verborgen');
+  if (!ik || !ik.actief) { $('geenToegang').classList.remove('verborgen'); return; }
+
+  S.ik = ik;
+  S.beheer = ['eigenaar','manager'].includes(ik.rol);
+  $('kopNaam').textContent = ik.voornaam;
+  $('kopRol').textContent = ROL[ik.rol];
+  $('app').classList.remove('verborgen');
+
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => wisselTab(b.dataset.tab));
+  await laadAlles();
+  luisterLive();
+}
+
+async function laadAlles(){
+  const van = ymd(plusDagen(S.week, -7)), tot = ymd(plusDagen(S.week, 42));
+  const [m, g, t, d, a, r] = await Promise.all([
+    db.from('medewerkers').select('*').order('voornaam'),
+    db.from('medewerker_gegevens').select('*'),
+    db.from('diensttypes').select('*').eq('actief', true).order('begintijd'),
+    db.from('diensten').select('*').gte('datum', van).lte('datum', tot).order('datum').order('begintijd'),
+    db.from('afwezigheid').select('*').gte('tot', ymd(plusDagen(new Date(), -60))).order('van'),
+    db.from('reserveringen').select('*').gte('datum', vandaag()).order('datum').order('tijdstip')
+  ]);
+  S.medewerkers = m.data || [];
+  S.gegevens = Object.fromEntries((g.data || []).map(x => [x.medewerker_id, x]));
+  S.types = t.data || [];
+  S.diensten = d.data || [];
+  S.afwezig = a.data || [];
+  S.reserveringen = r.data || [];
+  teken();
+}
+
+let liveTimer;
+function luisterLive(){
+  const herlaad = () => { clearTimeout(liveTimer); liveTimer = setTimeout(laadAlles, 400); };
+  db.channel('team')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'diensten' }, herlaad)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'afwezigheid' }, herlaad)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'medewerkers' }, herlaad)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'reserveringen' }, herlaad)
+    .subscribe();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) laadAlles(); });
+}
+
+function wisselTab(tab){
+  S.tab = tab;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('actief', b.dataset.tab === tab));
+  window.scrollTo(0, 0);
+  teken();
+}
+
+const mw = id => S.medewerkers.find(x => x.id === id);
+const naam = id => { const m = mw(id); return m ? m.voornaam : 'Open dienst'; };
+const volleNaam = m => `${m.voornaam} ${m.achternaam}`;
+
+function teken(){
+  tekenBolletjes();
+  if (S.tab === 'rooster') tekenRooster();
+  else if (S.tab === 'afwezig') tekenAfwezig();
+  else if (S.tab === 'reserveringen') tekenReserveringen();
+  else if (S.tab === 'team') tekenTeam();
+}
+
+function tekenBolletjes(){
+  const zet = (id, n) => { const b = $(id); b.textContent = n; b.classList.toggle('verborgen', !n); };
+  zet('bolRooster', S.diensten.filter(d => d.medewerker_id === S.ik.id && d.status === 'aanvraag').length);
+  zet('bolAfwezig', S.beheer ? S.afwezig.filter(a => a.status === 'aangevraagd').length : 0);
+  zet('bolTeam', S.beheer ? contractMeldingen().length : 0);
+}
+
+// ============ UREN ============
+function urenInWeek(medewerkerId, weekStart){
+  const van = ymd(weekStart), tot = ymd(plusDagen(weekStart, 6));
+  let vast = 0, open = 0;
+  for (const d of S.diensten) {
+    if (d.medewerker_id !== medewerkerId || d.datum < van || d.datum > tot) continue;
+    if (d.status === 'ingepland') vast += Number(d.uren);
+    else if (d.status === 'aanvraag') open += Number(d.uren);
+  }
+  return { vast, open };
+}
+function urenOordeel(medewerkerId, uren){
+  const g = S.gegevens[medewerkerId];
+  if (!g || g.contract_type === 'oproep' || g.uren_max == null) return { kleur: 'grijs', doel: null, tekst: `${urenTekst(uren)} uur` };
+  const min = Number(g.uren_min ?? g.uren_max), max = Number(g.uren_max);
+  let kleur = 'groen';
+  if (g.contract_type === 'vast') kleur = uren === max ? 'groen' : (uren > max ? 'rood' : 'oranje');
+  else kleur = (uren < min || uren > max) ? 'rood' : 'groen';
+  const doel = g.contract_type === 'vast' ? `${urenTekst(max)}` : `${urenTekst(min)}–${urenTekst(max)}`;
+  return { kleur, doel, max, tekst: `${urenTekst(uren)} van ${doel} uur` };
+}
+
+// ============ AFWEZIGHEID ============
+function afwezigOp(medewerkerId, datum, begintijd){
+  return S.afwezig.find(a => a.medewerker_id === medewerkerId && a.status !== 'afgewezen'
+    && a.van <= datum && a.tot >= datum
+    && (a.dagdeel === 'hele_dag' || !begintijd
+        || (a.dagdeel === 'avond' && begintijd >= '16:00')
+        || (a.dagdeel === 'dag' && begintijd < '16:00')));
+}
+
+// ============ ROOSTER ============
+function tekenRooster(){
+  const ws = S.week, we = plusDagen(ws, 6);
+  const mijnAanvragen = S.diensten.filter(d => d.medewerker_id === S.ik.id && d.status === 'aanvraag');
+  let h = '';
+
+  for (const d of mijnAanvragen) {
+    h += `<div class="melding paars"><b>Kun je komen?</b> ${datumMooi(d.datum)}, ${tijd(d.begintijd)}–${tijd(d.eindtijd)}${d.notitie ? ` · <i>${esc(d.notitie)}</i>` : ''}
+      <div class="knoppen" style="display:flex;gap:6px;margin-top:8px">
+        <button class="knop ok klein" style="flex:1" onclick="beantwoord('${d.id}',true)">Ja, ik kom</button>
+        <button class="knop nee klein" style="flex:1" onclick="beantwoord('${d.id}',false)">Kan niet</button>
+      </div></div>`;
+  }
+
+  h += `<div class="week-nav">
+    <button class="pijl" onclick="naarWeek(-1)">‹</button>
+    <div class="titel"><h2>Week ${weeknummer(ws)}</h2><small>${ws.getDate()} ${MAANDEN[ws.getMonth()]} – ${we.getDate()} ${MAANDEN[we.getMonth()]}</small></div>
+    <button class="pijl" onclick="naarWeek(1)">›</button>
+  </div>`;
+  if (ymd(ws) !== ymd(maandag(new Date()))) h += `<button class="knop licht klein vol" style="margin:-6px 0 14px" onclick="naarWeek(0)">Naar deze week</button>`;
+
+  // Uren
+  if (S.beheer) {
+    const rijen = S.medewerkers.filter(m => m.actief).map(m => {
+      const u = urenInWeek(m.id, ws);
+      const o = urenOordeel(m.id, u.vast);
+      if (m.rol === 'eigenaar' && u.vast === 0 && u.open === 0) return '';
+      const pct = o.max ? Math.min(100, (u.vast / o.max) * 100) : Math.min(100, u.vast / 40 * 100);
+      return `<div class="uren-rij">
+        <div>${esc(m.voornaam)} <small class="kleur-grijs">${CONTRACT[S.gegevens[m.id]?.contract_type] || ''}</small></div>
+        <div class="kleur-${o.kleur}">${o.tekst}${u.open ? ` <small class="kleur-grijs">(+${urenTekst(u.open)} open)</small>` : ''}</div>
+        <div class="balk"><i class="bg-${o.kleur}" style="width:${pct}%"></i></div>
+      </div>`;
+    }).join('');
+    h += `<div class="sub-kop" style="margin-top:0">Uren deze week</div><div class="uren-blok">${rijen || '<div class="leeg">Nog niemand in het team.</div>'}</div>`;
+  } else {
+    const u = urenInWeek(S.ik.id, ws);
+    const o = urenOordeel(S.ik.id, u.vast);
+    h += `<div class="uren-blok"><div class="uren-rij"><div>Mijn uren deze week</div><div class="kleur-${o.kleur === 'grijs' ? 'grijs' : 'groen'}">${o.tekst}</div></div></div>`;
+  }
+
+  // Dagen
+  for (let i = 0; i < 7; i++) {
+    const dag = plusDagen(ws, i), ds = ymd(dag);
+    const diensten = S.diensten.filter(d => d.datum === ds && (S.beheer || d.status !== 'geweigerd'));
+    const jarig = S.medewerkers.filter(m => m.actief && m.verjaardag_dag === dag.getDate() && m.verjaardag_maand === dag.getMonth() + 1);
+    const res = S.reserveringen.filter(r => r.datum === ds && r.status !== 'afgewezen' && r.status !== 'geannuleerd');
+    const gasten = res.reduce((s, r) => s + (parseInt(r.aantal) || 0), 0);
+    const extra = [
+      ...jarig.map(m => `🎂 ${esc(m.voornaam)}`),
+      res.length ? `🍽️ ${res.length} res. · ${gasten} pers.` : ''
+    ].filter(Boolean).join(' · ');
+
+    h += `<div class="dag${ds === vandaag() ? ' vandaag' : ''}">
+      <div class="dag-kop"><span class="naam">${DAGEN[dag.getDay()]} ${dag.getDate()} ${MAANDEN[dag.getMonth()]}</span><span class="extra">${extra}</span></div>`;
+    if (!diensten.length) h += `<div class="leeg" style="padding:4px 2px">Nog niemand ingepland.</div>`;
+    for (const d of diensten) {
+      const type = S.types.find(t => t.id === d.diensttype_id);
+      const kleur = type?.kleur || '#a855f7';
+      const mijn = d.medewerker_id === S.ik.id;
+      const label = d.status === 'aanvraag' ? '<span class="etiket aanvraag">Aanvraag</span>'
+                  : d.status === 'geweigerd' ? '<span class="etiket geweigerd">Kan niet</span>'
+                  : !d.medewerker_id ? '<span class="etiket open">Open</span>' : '';
+      h += `<div class="dienst${mijn ? ' mijn' : ''}${S.beheer ? ' klikbaar' : ''} ${d.status}" style="border-left-color:${kleur}" ${S.beheer ? `onclick="dienstVenster('${d.id}')"` : ''}>
+        <div class="tijd">${tijd(d.begintijd)}–${tijd(d.eindtijd)}</div>
+        <div class="wie">${esc(naam(d.medewerker_id))}${mijn ? ' (jij)' : ''}<small>${esc(type?.naam || '')}${d.notitie ? ' · ' + esc(d.notitie) : ''}</small></div>
+        ${label}
+      </div>`;
+    }
+    if (S.beheer) {
+      const afw = S.afwezig.filter(a => a.status !== 'afgewezen' && a.van <= ds && a.tot >= ds);
+      if (afw.length) h += `<div class="afwezig-regel">Afwezig: ${afw.map(a => `${esc(naam(a.medewerker_id))} (${SOORT[a.soort].toLowerCase()}${a.dagdeel !== 'hele_dag' ? ', ' + DAGDEEL[a.dagdeel] : ''}${a.status === 'aangevraagd' ? ', aangevraagd' : ''})`).join(', ')}</div>`;
+      h += `<button class="plus" onclick="dienstVenster(null,'${ds}')">+ Dienst</button>`;
+    }
+    h += `</div>`;
+  }
+  $('scherm').innerHTML = h;
+}
+
+window.naarWeek = async n => {
+  S.week = n === 0 ? maandag(new Date()) : plusDagen(S.week, n * 7);
+  await laadAlles();
+};
+
+window.beantwoord = async (id, akkoord) => {
+  const { error } = await db.rpc('dienst_beantwoorden', { p_dienst: id, p_akkoord: akkoord });
+  if (error) return toast(foutmelding(error), true);
+  toast(akkoord ? 'Top, je staat ingepland!' : 'Doorgegeven, geen probleem.');
+  laadAlles();
+};
+
+// ---------- Dienst toevoegen / wijzigen ----------
+window.dienstVenster = (id, datum) => {
+  const d = id ? S.diensten.find(x => x.id === id) : null;
+  const type0 = d ? S.types.find(t => t.id === d.diensttype_id) : S.types[0];
+  const opties = S.medewerkers.filter(m => m.actief).map(m =>
+    `<option value="${m.id}" ${d?.medewerker_id === m.id ? 'selected' : ''}>${esc(volleNaam(m))}</option>`).join('');
+  venster(`
+    <h3>${d ? 'Dienst wijzigen' : 'Dienst toevoegen'}</h3>
+    <label class="veld"><span>Datum</span><input type="date" id="dDatum" value="${d?.datum || datum}"></label>
+    <label class="veld"><span>Soort dienst</span>
+      <select id="dType">${S.types.map(t => `<option value="${t.id}" ${type0?.id === t.id ? 'selected' : ''}>${esc(t.naam)} (${tijd(t.begintijd)}–${tijd(t.eindtijd)})</option>`).join('')}</select></label>
+    <div class="rij">
+      <label class="veld"><span>Van</span><input type="time" id="dBegin" value="${tijd(d?.begintijd || type0?.begintijd)}"></label>
+      <label class="veld"><span>Tot</span><input type="time" id="dEind" value="${tijd(d?.eindtijd || type0?.eindtijd)}"></label>
+    </div>
+    <label class="veld"><span>Medewerker</span>
+      <select id="dWie"><option value="">— Open dienst (nog niemand) —</option>${opties}</select></label>
+    <div id="dWaarschuwing"></div>
+    <label class="vink verborgen" id="dDirectRij"><input type="checkbox" id="dDirect"> <span>Al afgesproken (bijv. telefonisch) — direct inplannen, geen aanvraag sturen</span></label>
+    <label class="veld"><span>Notitie (optioneel)</span><input type="text" id="dNotitie" value="${esc(d?.notitie || '')}" placeholder="Bijv. quizavond, extra bar"></label>
+    ${d && d.status !== 'ingepland' ? `<div class="melding">Status: <b>${d.status === 'aanvraag' ? 'wacht op antwoord' : 'heeft afgezegd'}</b></div>` : ''}
+    <div class="knoppen">
+      <button class="knop" onclick="dienstOpslaan('${id || ''}')">Opslaan</button>
+      <button class="knop licht" onclick="sluitVenster()">Annuleren</button>
+    </div>
+    ${d ? `<button class="knop nee vol" style="margin-top:8px" onclick="dienstVerwijderen('${id}')">Dienst verwijderen</button>` : ''}
+  `);
+  $('dType').onchange = () => {
+    const t = S.types.find(x => x.id === $('dType').value);
+    $('dBegin').value = tijd(t.begintijd); $('dEind').value = tijd(t.eindtijd); checkDienst(d);
+  };
+  ['dWie','dDatum','dBegin','dEind'].forEach(x => $(x).addEventListener('change', () => checkDienst(d)));
+  checkDienst(d);
+};
+
+function dienstUren(begin, eind){
+  const [bh, bm] = begin.split(':').map(Number), [eh, em] = eind.split(':').map(Number);
+  let u = (eh * 60 + em - bh * 60 - bm) / 60; if (u <= 0) u += 24; return u;
+}
+
+function checkDienst(bestaand){
+  const wie = $('dWie').value, datum = $('dDatum').value, begin = $('dBegin').value, eind = $('dEind').value;
+  const w = [];
+  let isAanvraag = false;
+  if (wie && datum) {
+    const m = mw(wie), g = S.gegevens[wie];
+    const afw = afwezigOp(wie, datum, begin);
+    if (afw) w.push({ rood: true, t: `${m.voornaam} is ${SOORT[afw.soort].toLowerCase()}${afw.dagdeel !== 'hele_dag' ? ' (' + DAGDEEL[afw.dagdeel] + ')' : ''} op deze dag.` });
+    const dubbel = S.diensten.find(x => x.medewerker_id === wie && x.datum === datum && x.id !== bestaand?.id && x.status !== 'geweigerd');
+    if (dubbel) w.push({ t: `${m.voornaam} heeft die dag al een dienst (${tijd(dubbel.begintijd)}–${tijd(dubbel.eindtijd)}).` });
+    // Uren
+    if (begin && eind && g && g.contract_type !== 'oproep' && g.uren_max != null) {
+      const ws = maandag(vanYmd(datum));
+      let u = urenInWeek(wie, ws).vast;
+      if (bestaand && bestaand.medewerker_id === wie && bestaand.status === 'ingepland' && ymd(maandag(vanYmd(bestaand.datum))) === ymd(ws)) u -= Number(bestaand.uren);
+      u += dienstUren(begin, eind);
+      if (u > Number(g.uren_max)) w.push({ t: `Daarmee komt ${m.voornaam} op ${urenTekst(u)} uur deze week (contract: max ${urenTekst(g.uren_max)}).` });
+    }
+    // Oproep binnen 4 dagen
+    const nieuwOfAndereDag = !bestaand || bestaand.medewerker_id !== wie || bestaand.datum !== datum;
+    if (g?.contract_type === 'oproep' && nieuwOfAndereDag && dagenTot(datum) < 4 && dagenTot(datum) >= 0) {
+      isAanvraag = true;
+      w.push({ t: `${m.voornaam} is oproepkracht en dit is binnen 4 dagen. ${m.voornaam} krijgt een <b>aanvraag</b> en kiest zelf of hij/zij komt.` });
+    }
+  }
+  $('dDirectRij').classList.toggle('verborgen', !isAanvraag);
+  $('dWaarschuwing').innerHTML = w.map(x => `<div class="melding${x.rood ? ' rood' : ''}">${x.t}</div>`).join('');
+  $('dWaarschuwing').dataset.aanvraag = isAanvraag ? '1' : '';
+}
+
+window.dienstOpslaan = async id => {
+  const bestaand = id ? S.diensten.find(x => x.id === id) : null;
+  const wie = $('dWie').value || null;
+  const rij = {
+    datum: $('dDatum').value, diensttype_id: $('dType').value,
+    begintijd: $('dBegin').value, eindtijd: $('dEind').value,
+    medewerker_id: wie, notitie: $('dNotitie').value.trim() || null
+  };
+  if (!rij.datum || !rij.begintijd || !rij.eindtijd) return toast('Vul datum en tijden in.', true);
+  const aanvraag = $('dWaarschuwing').dataset.aanvraag === '1' && !$('dDirect').checked;
+  const andereWie = !bestaand || bestaand.medewerker_id !== wie;
+  if (aanvraag) { rij.status = 'aanvraag'; rij.beantwoord_op = null; }
+  else if (andereWie || bestaand?.status === 'geweigerd') { rij.status = 'ingepland'; rij.beantwoord_op = null; }
+  const { error } = id ? await db.from('diensten').update(rij).eq('id', id) : await db.from('diensten').insert(rij);
+  if (error) return toast(foutmelding(error), true);
+  sluitVenster();
+  toast(aanvraag ? 'Aanvraag verstuurd' : 'Opgeslagen');
+  laadAlles();
+};
+
+window.dienstVerwijderen = async id => {
+  const d = S.diensten.find(x => x.id === id);
+  const g = d?.medewerker_id ? S.gegevens[d.medewerker_id] : null;
+  let vraag = 'Deze dienst verwijderen?';
+  if (g?.contract_type === 'oproep' && d.status === 'ingepland' && dagenTot(d.datum) < 4 && dagenTot(d.datum) >= 0)
+    vraag = `Let op: ${naam(d.medewerker_id)} is oproepkracht en deze dienst is binnen 4 dagen. Bij afzeggen heeft ${naam(d.medewerker_id)} recht op uitbetaling van deze uren.\n\nToch verwijderen?`;
+  if (!confirm(vraag)) return;
+  const { error } = await db.from('diensten').delete().eq('id', id);
+  if (error) return toast(foutmelding(error), true);
+  sluitVenster(); toast('Verwijderd'); laadAlles();
+};
+
+// ============ AFWEZIG ============
+function tekenAfwezig(){
+  let h = `<h2>Afwezigheid</h2>
+    <p class="klein" style="color:var(--cream-dim);font-size:0.88rem;margin:4px 0 14px">Geef door wanneer je niet kunt, op vakantie gaat of ziek bent.</p>
+    <div class="rij" style="margin-bottom:6px">
+      <button class="knop licht klein" onclick="afwezigVenster('niet_beschikbaar')">Kan niet</button>
+      <button class="knop licht klein" onclick="afwezigVenster('vakantie')">Vakantie</button>
+      <button class="knop nee klein" onclick="afwezigVenster('ziek')">Ziek</button>
+    </div>`;
+
+  const kaart = (a, metNaam) => {
+    const st = a.soort === 'vakantie' ? ` · <span class="${a.status === 'goedgekeurd' ? 'kleur-groen' : a.status === 'afgewezen' ? 'kleur-rood' : 'kleur-oranje'}">${a.status}</span>` : '';
+    const periode = a.van === a.tot ? datumMooi(a.van) : `${datumMooi(a.van)} t/m ${datumMooi(a.tot)}`;
+    const magWeg = S.beheer || (a.medewerker_id === S.ik.id && (a.soort !== 'vakantie' || a.status === 'aangevraagd'));
+    const knoppen = [];
+    if (S.beheer && a.soort === 'vakantie' && a.status === 'aangevraagd') {
+      knoppen.push(`<button class="knop ok klein" onclick="vakantie('${a.id}','goedgekeurd')">Goedkeuren</button>`);
+      knoppen.push(`<button class="knop nee klein" onclick="vakantie('${a.id}','afgewezen')">Afwijzen</button>`);
+    }
+    if (a.soort === 'ziek' && a.tot >= vandaag() && (S.beheer || a.medewerker_id === S.ik.id))
+      knoppen.push(`<button class="knop ok klein" onclick="beterMelden('${a.id}')">Beter gemeld</button>`);
+    if (magWeg) knoppen.push(`<button class="knop licht klein" onclick="afwezigWeg('${a.id}')">Verwijderen</button>`);
+    return `<div class="kaart">
+      <div class="boven"><span class="titel">${metNaam ? esc(naam(a.medewerker_id)) + ' — ' : ''}${SOORT[a.soort]}</span><span class="klein">${a.dagdeel !== 'hele_dag' ? DAGDEEL[a.dagdeel] : ''}</span></div>
+      <div class="klein">${periode}${st}${a.notitie ? ' · ' + esc(a.notitie) : ''}</div>
+      ${knoppen.length ? `<div class="knoppen">${knoppen.join('')}</div>` : ''}
+    </div>`;
+  };
+
+  if (S.beheer) {
+    h += `<div class="segment" style="margin-top:16px">
+      <button class="${S.afwezigFilter === 'open' ? 'actief' : ''}" onclick="afwFilter('open')">Te beoordelen</button>
+      <button class="${S.afwezigFilter === 'komend' ? 'actief' : ''}" onclick="afwFilter('komend')">Iedereen</button>
+      <button class="${S.afwezigFilter === 'mijn' ? 'actief' : ''}" onclick="afwFilter('mijn')">Van mij</button>
+    </div>`;
+    let lijst = S.afwezig.filter(a => a.tot >= vandaag());
+    if (S.afwezigFilter === 'open') lijst = lijst.filter(a => a.status === 'aangevraagd');
+    if (S.afwezigFilter === 'mijn') lijst = lijst.filter(a => a.medewerker_id === S.ik.id);
+    h += lijst.length ? lijst.map(a => kaart(a, true)).join('') : `<div class="leeg">Niets ${S.afwezigFilter === 'open' ? 'te beoordelen' : 'gevonden'}.</div>`;
+  } else {
+    const mijn = S.afwezig.filter(a => a.medewerker_id === S.ik.id && a.tot >= vandaag());
+    h += `<div class="sub-kop">Mijn meldingen</div>`;
+    h += mijn.length ? mijn.map(a => kaart(a, false)).join('') : `<div class="leeg">Je hebt niets doorgegeven.</div>`;
+  }
+  $('scherm').innerHTML = h;
+}
+window.afwFilter = f => { S.afwezigFilter = f; teken(); };
+
+window.afwezigVenster = soort => {
+  const titel = { niet_beschikbaar: 'Ik kan niet', vakantie: 'Vakantie aanvragen', ziek: 'Ziek melden' }[soort];
+  const wieKeuze = S.beheer ? `<label class="veld"><span>Voor wie</span><select id="aWie">${S.medewerkers.filter(m => m.actief).map(m => `<option value="${m.id}" ${m.id === S.ik.id ? 'selected' : ''}>${esc(volleNaam(m))}</option>`).join('')}</select></label>` : '';
+  venster(`
+    <h3>${titel}</h3>
+    ${wieKeuze}
+    <div class="rij">
+      <label class="veld"><span>Van</span><input type="date" id="aVan" value="${vandaag()}"></label>
+      <label class="veld"><span>Tot en met</span><input type="date" id="aTot" value="${vandaag()}"></label>
+    </div>
+    ${soort === 'niet_beschikbaar' ? `<label class="veld"><span>Wanneer</span><select id="aDeel"><option value="hele_dag">Hele dag</option><option value="dag">Alleen overdag</option><option value="avond">Alleen ’s avonds</option></select></label>` : ''}
+    ${soort !== 'ziek'
+      ? `<label class="veld"><span>Toelichting (optioneel)</span><input type="text" id="aNotitie" placeholder="${soort === 'vakantie' ? 'Bijv. Spanje' : 'Bijv. tentamen'}"></label>`
+      : `<div class="melding paars">Je hoeft niet te zeggen wat je hebt. Beterschap! Meld je beter in de app als je weer kunt werken.</div>`}
+    ${soort === 'vakantie' && !S.beheer ? `<div class="melding">Je vakantie wordt aangevraagd. ${esc(S.medewerkers.find(m => m.rol === 'manager')?.voornaam || 'De manager')} keurt hem goed of af.</div>` : ''}
+    <div class="knoppen">
+      <button class="knop" onclick="afwezigOpslaan('${soort}')">${soort === 'vakantie' && !S.beheer ? 'Aanvragen' : 'Doorgeven'}</button>
+      <button class="knop licht" onclick="sluitVenster()">Annuleren</button>
+    </div>`);
+  $('aVan').onchange = () => { if ($('aTot').value < $('aVan').value) $('aTot').value = $('aVan').value; };
+};
+
+window.afwezigOpslaan = async soort => {
+  const rij = {
+    medewerker_id: S.beheer ? $('aWie').value : S.ik.id,
+    soort, van: $('aVan').value, tot: $('aTot').value,
+    dagdeel: $('aDeel')?.value || 'hele_dag',
+    notitie: soort === 'ziek' ? null : ($('aNotitie')?.value.trim() || null)
+  };
+  if (!rij.van || !rij.tot || rij.tot < rij.van) return toast('Controleer de datums.', true);
+  const { error } = await db.from('afwezigheid').insert(rij);
+  if (error) return toast(foutmelding(error), true);
+  sluitVenster();
+  // Diensten die hierdoor botsen melden
+  const botst = S.diensten.filter(d => d.medewerker_id === rij.medewerker_id && d.status !== 'geweigerd' && d.datum >= rij.van && d.datum <= rij.tot);
+  toast(botst.length ? `Doorgegeven. Let op: er ${botst.length === 1 ? 'staat 1 dienst' : `staan ${botst.length} diensten`} ingepland in deze periode.` : 'Doorgegeven');
+  laadAlles();
+};
+
+window.vakantie = async (id, status) => {
+  const { error } = await db.from('afwezigheid').update({ status }).eq('id', id);
+  if (error) return toast(foutmelding(error), true);
+  toast(status === 'goedgekeurd' ? 'Goedgekeurd' : 'Afgewezen'); laadAlles();
+};
+window.beterMelden = async id => {
+  const a = S.afwezig.find(x => x.id === id);
+  const gisteren = ymd(plusDagen(new Date(), -1));
+  const update = gisteren < a.van ? null : { tot: gisteren };
+  const { error } = update ? await db.from('afwezigheid').update(update).eq('id', id) : await db.from('afwezigheid').delete().eq('id', id);
+  if (error) return toast(foutmelding(error), true);
+  toast('Fijn dat je er weer bent!'); laadAlles();
+};
+window.afwezigWeg = async id => {
+  if (!confirm('Deze melding verwijderen?')) return;
+  const { error } = await db.from('afwezigheid').delete().eq('id', id);
+  if (error) return toast(foutmelding(error), true);
+  laadAlles();
+};
+
+// ============ RESERVERINGEN (alleen inzien) ============
+function tekenReserveringen(){
+  const f = S.resFilter;
+  let lijst = S.reserveringen.filter(r => r.status !== 'afgewezen' && r.status !== 'geannuleerd');
+  if (f === 'vandaag') lijst = lijst.filter(r => r.datum === vandaag());
+  if (f === 'week') lijst = lijst.filter(r => dagenTot(r.datum) < 7);
+  let h = `<h2>Reserveringen</h2>
+    <div class="segment" style="margin-top:12px">
+      <button class="${f === 'vandaag' ? 'actief' : ''}" onclick="resFilter('vandaag')">Vandaag</button>
+      <button class="${f === 'week' ? 'actief' : ''}" onclick="resFilter('week')">7 dagen</button>
+      <button class="${f === 'alles' ? 'actief' : ''}" onclick="resFilter('alles')">Alles</button>
+    </div>`;
+  if (!lijst.length) h += `<div class="leeg">Geen reserveringen.</div>`;
+  let vorige = '';
+  for (const r of lijst) {
+    if (r.datum !== vorige) {
+      const gasten = lijst.filter(x => x.datum === r.datum).reduce((s, x) => s + (parseInt(x.aantal) || 0), 0);
+      h += `<div class="sub-kop">${datumMooi(r.datum)} · ${gasten} personen</div>`;
+      vorige = r.datum;
+    }
+    h += `<div class="kaart">
+      <div class="boven"><span class="titel">${tijd(r.tijdstip)} · ${esc(r.naam)}</span><span class="klein">${esc(r.aantal)} pers.</span></div>
+      <div class="klein">${r.status === 'nieuw' ? '<span class="kleur-oranje">nog niet bevestigd</span>' : '<span class="kleur-groen">bevestigd</span>'}${r.gelegenheid ? ' · ' + esc(r.gelegenheid) : ''}${r.telefoon ? ` · <a href="tel:${esc(r.telefoon)}">${esc(r.telefoon)}</a>` : ''}</div>
+      ${r.opmerkingen ? `<div class="klein" style="color:var(--amber-glow);font-style:italic">${esc(r.opmerkingen)}</div>` : ''}
+    </div>`;
+  }
+  if (S.beheer) h += `<a class="knop licht vol" style="margin-top:16px;text-decoration:none" href="/admin.html">Reserveringen bevestigen of annuleren →</a>`;
+  $('scherm').innerHTML = h;
+}
+window.resFilter = f => { S.resFilter = f; teken(); };
+
+// ============ TEAM ============
+function contractMeldingen(){
+  const uit = [];
+  for (const m of S.medewerkers.filter(x => x.actief)) {
+    const g = S.gegevens[m.id]; if (!g) continue;
+    if (g.contract_eind) {
+      const d = dagenTot(g.contract_eind);
+      if (d >= 0 && d <= 42) uit.push({ m, t: `Contract van ${m.voornaam} loopt af op ${datumMooi(g.contract_eind)} (over ${d} dagen). Laat minstens een maand van tevoren schriftelijk weten of je verlengt.`, rood: d <= 31 });
+    }
+    if (g.contract_type === 'oproep' && g.contract_start) {
+      const jaar = new Date(vanYmd(g.contract_start)); jaar.setFullYear(jaar.getFullYear() + 1);
+      const d = dagenTot(ymd(jaar));
+      if (d <= 42) uit.push({ m, t: d >= 0
+        ? `${m.voornaam} is op ${datumMooi(ymd(jaar))} een jaar oproepkracht. Je moet dan een aanbod doen voor vaste uren (gemiddelde van het afgelopen jaar).`
+        : `${m.voornaam} is langer dan een jaar oproepkracht. Heb je al een aanbod gedaan voor vaste uren?`, rood: d < 0 });
+    }
+  }
+  return uit;
+}
+
+function tekenTeam(){
+  let h = `<h2>Team</h2>`;
+  if (S.beheer) {
+    h += contractMeldingen().map(x => `<div class="melding${x.rood ? ' rood' : ''}" style="margin-top:10px">${esc(x.t)}</div>`).join('');
+    h += `<button class="knop vol" style="margin:14px 0 6px" onclick="medewerkerVenster(null)">+ Medewerker toevoegen</button>`;
+  } else {
+    h += `<button class="knop licht vol" style="margin:12px 0 6px" onclick="mijnGegevens()">Mijn gegevens</button>`;
+  }
+  const actief = S.medewerkers.filter(m => m.actief), weg = S.medewerkers.filter(m => !m.actief);
+  const kaart = m => {
+    const g = S.gegevens[m.id];
+    const jarig = m.verjaardag_dag ? `🎂 ${m.verjaardag_dag} ${MAANDEN[m.verjaardag_maand - 1]}` : '';
+    const contract = S.beheer && g ? `${CONTRACT[g.contract_type]}${g.uren_max != null ? (g.contract_type === 'vast' ? ` · ${urenTekst(g.uren_max)} u` : ` · ${urenTekst(g.uren_min)}–${urenTekst(g.uren_max)} u`) : ''}` : '';
+    const status = S.beheer ? (m.user_id ? '<span class="kleur-groen">✓ ingelogd</span>' : m.email ? '<span class="kleur-oranje">nog niet ingelogd</span>' : '<span class="kleur-rood">geen e-mail</span>') : '';
+    return `<div class="kaart${S.beheer ? ' klikbaar' : ''}" ${S.beheer ? `onclick="medewerkerVenster('${m.id}')"` : ''}>
+      <div class="boven"><span class="titel">${esc(volleNaam(m))}${m.rol !== 'medewerker' ? ` <small class="kleur-grijs">· ${ROL[m.rol]}</small>` : ''}</span><span class="klein">${jarig}</span></div>
+      <div class="klein">${[contract, status].filter(Boolean).join(' · ')}</div>
+      <div class="klein">${m.telefoon ? `<a href="tel:${esc(m.telefoon)}" onclick="event.stopPropagation()">${esc(m.telefoon)}</a>` : ''}${m.telefoon && m.email ? ' · ' : ''}${m.email ? esc(m.email) : ''}</div>
+    </div>`;
+  };
+  h += `<div class="sub-kop">Actief (${actief.length})</div>` + actief.map(kaart).join('');
+  if (S.beheer && weg.length) h += `<div class="sub-kop">Uit dienst</div>` + weg.map(kaart).join('');
+  $('scherm').innerHTML = h;
+}
+
+window.mijnGegevens = () => {
+  const g = S.gegevens[S.ik.id] || {};
+  const r = (k, v) => `<div class="uren-rij"><div class="kleur-grijs">${k}</div><div>${esc(v || '—')}</div></div>`;
+  venster(`<h3>Mijn gegevens</h3><div class="uren-blok">
+    ${r('Naam', volleNaam(S.ik))}${r('E-mail', S.ik.email)}${r('Telefoon', S.ik.telefoon)}
+    ${r('Adres', [g.straat, [g.postcode, g.plaats].filter(Boolean).join(' ')].filter(Boolean).join(', '))}
+    ${r('Geboortedatum', g.geboortedatum ? datumMooi(g.geboortedatum) + ' ' + g.geboortedatum.slice(0,4) : '')}
+    ${r('Contract', g.contract_type ? CONTRACT[g.contract_type] + (g.uren_max != null ? ` (${g.contract_type === 'vast' ? urenTekst(g.uren_max) : urenTekst(g.uren_min) + '–' + urenTekst(g.uren_max)} uur/week)` : '') : '')}
+    ${r('In dienst sinds', g.contract_start ? datumMooi(g.contract_start) + ' ' + g.contract_start.slice(0,4) : '')}
+    ${g.contract_eind ? r('Contract tot', datumMooi(g.contract_eind) + ' ' + g.contract_eind.slice(0,4)) : ''}
+  </div><p class="klein" style="font-size:0.85rem;color:var(--cream-dim);margin:10px 0">Klopt er iets niet? Geef het door aan je leidinggevende.</p>
+  <button class="knop licht vol" onclick="sluitVenster()">Sluiten</button>`);
+};
+
+window.medewerkerVenster = id => {
+  const m = id ? mw(id) : null;
+  const g = (id && S.gegevens[id]) || { contract_type: 'oproep' };
+  const ikEigenaar = S.ik.rol === 'eigenaar';
+  const isEigenaar = m?.rol === 'eigenaar';
+  const vergrendeld = isEigenaar && !ikEigenaar;
+  if (vergrendeld) return toast('Alleen de eigenaar kan deze gegevens aanpassen.', true);
+  const rollen = ['medewerker','manager', ...(ikEigenaar ? ['eigenaar'] : [])];
+  venster(`
+    <h3>${m ? esc(volleNaam(m)) : 'Nieuwe medewerker'}</h3>
+    <div class="rij">
+      <label class="veld"><span>Voornaam *</span><input id="mVoor" value="${esc(m?.voornaam)}"></label>
+      <label class="veld"><span>Achternaam *</span><input id="mAchter" value="${esc(m?.achternaam)}"></label>
+    </div>
+    <label class="veld"><span>E-mail (hiermee logt iemand in)</span><input type="email" id="mEmail" value="${esc(m?.email)}"></label>
+    <label class="veld"><span>Telefoon</span><input type="tel" id="mTel" value="${esc(m?.telefoon)}"></label>
+    <label class="veld"><span>Rol</span><select id="mRol" ${isEigenaar ? 'disabled' : ''}>${rollen.map(r => `<option value="${r}" ${(m?.rol || 'medewerker') === r ? 'selected' : ''}>${ROL[r]}</option>`).join('')}</select></label>
+
+    <div class="sub-kop">Alleen zichtbaar voor beheer en de medewerker zelf</div>
+    <label class="veld"><span>Straat + huisnummer</span><input id="gStraat" value="${esc(g.straat)}"></label>
+    <div class="rij">
+      <label class="veld"><span>Postcode</span><input id="gPostcode" value="${esc(g.postcode)}"></label>
+      <label class="veld"><span>Plaats</span><input id="gPlaats" value="${esc(g.plaats)}"></label>
+    </div>
+    <label class="veld"><span>Geboortedatum</span><input type="date" id="gGeboren" value="${g.geboortedatum || ''}"></label>
+    <label class="veld"><span>Contract</span><select id="gType">
+      ${Object.entries(CONTRACT).map(([k, v]) => `<option value="${k}" ${g.contract_type === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <div class="rij" id="gUrenRij">
+      <label class="veld" id="gMinVeld"><span>Min. uren/week</span><input type="number" step="0.5" min="0" id="gMin" value="${g.uren_min ?? ''}"></label>
+      <label class="veld"><span id="gMaxLabel">Uren/week</span><input type="number" step="0.5" min="0" id="gMax" value="${g.uren_max ?? ''}"></label>
+    </div>
+    <div class="rij">
+      <label class="veld"><span>In dienst sinds</span><input type="date" id="gStart" value="${g.contract_start || ''}"></label>
+      <label class="veld"><span>Contract tot (leeg = vast)</span><input type="date" id="gEind" value="${g.contract_eind || ''}"></label>
+    </div>
+    ${m && !isEigenaar ? `<label class="vink"><input type="checkbox" id="mActief" ${m.actief ? 'checked' : ''}> <span>Actief (uitvinken = uit dienst, kan niet meer inloggen)</span></label>` : ''}
+    <div class="knoppen">
+      <button class="knop" onclick="medewerkerOpslaan('${id || ''}')">Opslaan</button>
+      <button class="knop licht" onclick="sluitVenster()">Annuleren</button>
+    </div>
+    ${m && m.email ? `<p style="font-size:0.84rem;color:var(--cream-dim);margin-top:12px">Inloggen: ${esc(m.voornaam)} gaat naar <b>rockvillecafe.nl/team.html</b> en vult ${esc(m.email)} in.</p>` : ''}
+  `);
+  const zetUren = () => {
+    const t = $('gType').value;
+    $('gUrenRij').classList.toggle('verborgen', t === 'oproep');
+    $('gMinVeld').classList.toggle('verborgen', t !== 'minmax');
+    $('gMaxLabel').textContent = t === 'minmax' ? 'Max. uren/week' : 'Uren/week';
+  };
+  $('gType').onchange = zetUren; zetUren();
+};
+
+window.medewerkerOpslaan = async id => {
+  const leeg = v => (v === '' || v == null) ? null : v;
+  const m = {
+    voornaam: $('mVoor').value.trim(), achternaam: $('mAchter').value.trim(),
+    email: leeg($('mEmail').value.trim().toLowerCase()), telefoon: leeg($('mTel').value.trim())
+  };
+  if (!$('mRol').disabled) m.rol = $('mRol').value;
+  if ($('mActief')) m.actief = $('mActief').checked;
+  if (!m.voornaam || !m.achternaam) return toast('Vul voor- en achternaam in.', true);
+  const type = $('gType').value;
+  const max = leeg($('gMax').value), min = type === 'minmax' ? leeg($('gMin').value) : max;
+  const g = {
+    straat: leeg($('gStraat').value.trim()), postcode: leeg($('gPostcode').value.trim().toUpperCase()),
+    plaats: leeg($('gPlaats').value.trim()), geboortedatum: leeg($('gGeboren').value),
+    contract_type: type,
+    uren_min: type === 'oproep' ? null : min, uren_max: type === 'oproep' ? null : max,
+    contract_start: leeg($('gStart').value), contract_eind: leeg($('gEind').value)
+  };
+  if (type === 'minmax' && (g.uren_min == null || g.uren_max == null)) return toast('Vul min. en max. uren in.', true);
+  if (type === 'vast' && g.uren_max == null) return toast('Vul het aantal uren in.', true);
+
+  let mid = id;
+  if (id) {
+    const { error } = await db.from('medewerkers').update(m).eq('id', id);
+    if (error) return toast(foutmelding(error).replace('duplicate key', 'Dit e-mailadres wordt al gebruikt'), true);
+  } else {
+    const { data, error } = await db.from('medewerkers').insert(m).select('id').single();
+    if (error) return toast(foutmelding(error).replace('duplicate key', 'Dit e-mailadres wordt al gebruikt'), true);
+    mid = data.id;
+  }
+  const { error: e2 } = await db.from('medewerker_gegevens').upsert({ medewerker_id: mid, ...g });
+  if (e2) return toast(foutmelding(e2), true);
+  sluitVenster();
+  toast(!id && m.email ? `Opgeslagen. ${m.voornaam} kan nu inloggen op rockvillecafe.nl/team.html` : 'Opgeslagen');
+  laadAlles();
+};
+
+// ============ START ============
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/team-sw.js').catch(() => {});
+const { data: { session } } = await db.auth.getSession();
+if (session) start(); else $('login').classList.remove('verborgen');
+</script>
+</body>
+</html>
