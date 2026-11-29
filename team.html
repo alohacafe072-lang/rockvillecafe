@@ -120,6 +120,14 @@ h2{font-family:'Bebas Neue',sans-serif;font-size:1.7rem;letter-spacing:0.05em;co
 .etiket.afgezegd{border-color:rgba(168,152,120,0.6);color:var(--cream-dim);}
 .etiket.open{border-color:rgba(74,222,128,0.6);color:var(--groen-licht);}
 .plus{width:100%;background:transparent;border:1px dashed var(--rand);color:var(--purple-glow);padding:9px;cursor:pointer;font-size:0.74rem;letter-spacing:0.16em;text-transform:uppercase;}
+.event{display:flex;gap:10px;align-items:flex-start;background:rgba(245,185,66,0.08);border:1px solid rgba(245,185,66,0.35);padding:9px 12px;margin-bottom:5px;}
+.event.klikbaar{cursor:pointer;}
+.event .ic{font-size:1.3rem;line-height:1.2;}
+.event .tt{flex:1;color:var(--white);}
+.event .tt small{display:block;color:#fde7b0;font-size:0.8rem;}
+.event .tt i{display:block;color:var(--cream-dim);font-size:0.8rem;}
+.plus-rij{display:flex;gap:4px;}
+.plus-rij .plus{flex:1;}
 .beschik-week{font-size:0.68rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--cream-dim);margin:16px 0 6px;}
 .beschik-rij{display:grid;grid-template-columns:1fr 92px 92px;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid rgba(168,85,247,0.08);}
 .beschik-rij .dg{color:var(--white);font-size:0.95rem;line-height:1.2;}
@@ -280,7 +288,7 @@ const S = {
   ik: null, beheer: false,
   tab: 'rooster',
   week: maandag(new Date()),
-  medewerkers: [], gegevens: {}, types: [], diensten: [], afwezig: [], reserveringen: [], correcties: [], beschikbaar: [], beschTab: 'beschikbaar', beschVoor: null,
+  medewerkers: [], gegevens: {}, types: [], diensten: [], afwezig: [], reserveringen: [], correcties: [], beschikbaar: [], beschTab: 'beschikbaar', beschVoor: null, events: [], quiz: [],
   afwezigFilter: 'open', resFilter: 'vandaag', urenWeergave: 'week'
 };
 
@@ -353,7 +361,7 @@ async function laadAlles(){
   const mnd = maandVan(S.week);
   const van = ymd(new Date(Math.min(plusDagen(S.week, -7), mnd.van)));
   const tot = ymd(new Date(Math.max(plusDagen(S.week, 42), mnd.tot)));
-  const [m, g, t, d, a, r, c, b] = await Promise.all([
+  const [m, g, t, d, a, r, c, b, ev, qz] = await Promise.all([
     db.from('medewerkers').select('*').order('voornaam'),
     db.from('medewerker_gegevens').select('*'),
     db.from('diensttypes').select('*').eq('actief', true).order('begintijd'),
@@ -361,7 +369,9 @@ async function laadAlles(){
     db.from('afwezigheid').select('*').gte('tot', ymd(plusDagen(new Date(), -60))).order('van'),
     db.from('reserveringen').select('*').gte('datum', vandaag()).order('datum').order('tijdstip'),
     db.from('urencorrecties').select('*').gte('aangemaakt', new Date(Date.now() - 60 * 86400000).toISOString()).order('aangemaakt'),
-    db.from('beschikbaarheid').select('*').gte('datum', ymd(new Date(Math.min(plusDagen(S.week, -7), new Date())))).lte('datum', ymd(new Date(Math.max(plusDagen(S.week, 42), doelMaand().tot))))
+    db.from('beschikbaarheid').select('*').gte('datum', ymd(new Date(Math.min(plusDagen(S.week, -7), new Date())))).lte('datum', ymd(new Date(Math.max(plusDagen(S.week, 42), doelMaand().tot)))),
+    db.from('events').select('*').gte('datum', van).lte('datum', tot).order('datum').order('begintijd'),
+    db.from('quiz_inschrijvingen').select('evenement,status,aantal_deelnemers')
   ]);
   S.medewerkers = m.data || [];
   S.gegevens = Object.fromEntries((g.data || []).map(x => [x.medewerker_id, x]));
@@ -371,6 +381,8 @@ async function laadAlles(){
   S.reserveringen = r.data || [];
   S.correcties = c.data || [];
   S.beschikbaar = b.data || [];
+  S.events = ev.data || [];
+  S.quiz = qz.data || [];
   teken();
 }
 
@@ -383,6 +395,8 @@ function luisterLive(){
     .on('postgres_changes', { event: '*', schema: 'public', table: 'medewerkers' }, herlaad)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'urencorrecties' }, herlaad)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'beschikbaarheid' }, herlaad)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, herlaad)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'quiz_inschrijvingen' }, herlaad)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'reserveringen' }, herlaad)
     .subscribe();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) laadAlles(); });
@@ -603,6 +617,18 @@ function tekenRooster(){
 
     h += `<div class="dag${ds === vandaag() ? ' vandaag' : ''}">
       <div class="dag-kop"><span class="naam">${DAGEN[dag.getDay()]} ${dag.getDate()} ${MAANDEN[dag.getMonth()]}</span><span class="extra">${extra}</span></div>`;
+    for (const e of S.events.filter(x => x.datum === ds)) {
+      const q = e.soort === 'quiz' ? quizOp(ds) : null;
+      const info = [
+        e.begintijd ? tijd(e.begintijd) + (e.eindtijd ? '–' + tijd(e.eindtijd) : '') : '',
+        e.verwacht_gasten ? `±${e.verwacht_gasten} gasten` : '',
+        q && q.teams ? `${q.teams} team${q.teams === 1 ? '' : 's'} ingeschreven (${q.personen} pers.)${q.nieuw ? `, ${q.nieuw} nog bevestigen` : ''}` : ''
+      ].filter(Boolean).join(' · ');
+      h += `<div class="event${S.beheer ? ' klikbaar' : ''}" ${S.beheer ? `onclick="eventVenster('${e.id}')"` : ''}>
+        <span class="ic">${EVENT_SOORT[e.soort].ic}</span>
+        <div class="tt">${esc(e.titel)}${info ? `<small>${info}</small>` : ''}${e.notitie_personeel ? `<i>${esc(e.notitie_personeel)}</i>` : ''}</div>
+      </div>`;
+    }
     if (!diensten.length) h += `<div class="leeg" style="padding:4px 2px">Nog niemand ingepland.</div>`;
     for (const d of diensten) {
       const type = S.types.find(t => t.id === d.diensttype_id);
@@ -636,7 +662,7 @@ function tekenRooster(){
       }).filter(Boolean);
       if (kan.length) h += `<div class="beschik-regel">✓ Kan nog: ${kan.join(', ')}</div>`;
       if (afw.length) h += `<div class="afwezig-regel">Afwezig: ${afw.map(a => `${esc(naam(a.medewerker_id))} (${SOORT[a.soort].toLowerCase()}${a.dagdeel !== 'hele_dag' ? ', ' + DAGDEEL[a.dagdeel] : ''}${a.status === 'aangevraagd' ? ', aangevraagd' : ''})`).join(', ')}</div>`;
-      h += `<button class="plus" onclick="dienstVenster(null,'${ds}')">+ Dienst</button>`;
+      h += `<div class="plus-rij"><button class="plus" onclick="dienstVenster(null,'${ds}')">+ Dienst</button><button class="plus" onclick="eventVenster(null,'${ds}')">+ Event</button></div>`;
     }
     h += `</div>`;
   }
@@ -810,6 +836,64 @@ window.dienstAfzeggen = async id => {
   const { error } = await db.from('diensten').update({ status: 'afgezegd' }).eq('id', id);
   if (error) return toast(foutmelding(error), true);
   sluitVenster(); toast('Afgezegd — de uren tellen mee voor de uitbetaling'); laadAlles();
+};
+
+// ============ EVENTS ============
+const EVENT_SOORT = {
+  quiz: { naam: 'Quiz', ic: '🧠' }, live: { naam: 'Live muziek', ic: '🎸' },
+  besloten: { naam: 'Besloten feest', ic: '🔒' }, overig: { naam: 'Overig', ic: '⭐' }
+};
+const MAAND_AFK = { jan:0, feb:1, mrt:2, apr:3, mei:4, jun:5, jul:6, aug:7, sep:8, okt:9, nov:10, dec:11 };
+// Quiz-inschrijvingen van de website hebben een tekst als "Wo 2 dec 20:00 · Pubquiz"
+function quizOp(ds){
+  const d = vanYmd(ds);
+  let teams = 0, personen = 0, nieuw = 0;
+  for (const q of S.quiz) {
+    const m = /(\d{1,2})\s+([a-z]{3})/i.exec(q.evenement || '');
+    if (!m || +m[1] !== d.getDate() || MAAND_AFK[m[2].toLowerCase()] !== d.getMonth()) continue;
+    if (q.status === 'afgewezen' || q.status === 'geannuleerd') continue;
+    teams++; personen += parseInt(String(q.aantal_deelnemers).replace(/\D/g, '')) || 0;
+    if (q.status === 'nieuw') nieuw++;
+  }
+  return { teams, personen, nieuw };
+}
+window.eventVenster = (id, datum) => {
+  const e = id ? S.events.find(x => x.id === id) : null;
+  venster(`
+    <h3>${e ? 'Event wijzigen' : 'Event toevoegen'}</h3>
+    <label class="veld"><span>Titel *</span><input id="eTitel" value="${esc(e?.titel)}" placeholder="Bijv. Pubquiz, Live: The Rockers"></label>
+    <label class="veld"><span>Soort</span><select id="eSoort">${Object.entries(EVENT_SOORT).map(([k, v]) => `<option value="${k}" ${(e?.soort || 'overig') === k ? 'selected' : ''}>${v.ic} ${v.naam}</option>`).join('')}</select></label>
+    <label class="veld"><span>Datum</span><input type="date" id="eDatum" value="${e?.datum || datum}"></label>
+    <div class="rij">
+      <label class="veld"><span>Begint</span><input type="time" id="eBegin" value="${tijd(e?.begintijd)}"></label>
+      <label class="veld"><span>Eindigt (optioneel)</span><input type="time" id="eEind" value="${tijd(e?.eindtijd)}"></label>
+    </div>
+    <label class="veld"><span>Verwacht aantal gasten</span><input type="number" min="0" id="eGasten" value="${e?.verwacht_gasten ?? ''}"></label>
+    <label class="veld"><span>Notitie voor het personeel</span><input id="eNotitie" value="${esc(e?.notitie_personeel)}" placeholder="Bijv. tafels in quizopstelling, extra man achter de bar"></label>
+    <div class="knoppen">
+      <button class="knop" onclick="eventOpslaan('${id || ''}')">Opslaan</button>
+      <button class="knop licht" onclick="sluitVenster()">Annuleren</button>
+    </div>
+    ${e ? `<button class="knop nee vol" style="margin-top:8px" onclick="eventWeg('${id}')">Event verwijderen</button>` : ''}`);
+};
+window.eventOpslaan = async id => {
+  const leeg = v => v === '' ? null : v;
+  const rij = {
+    titel: $('eTitel').value.trim(), soort: $('eSoort').value, datum: $('eDatum').value,
+    begintijd: leeg($('eBegin').value), eindtijd: leeg($('eEind').value),
+    verwacht_gasten: leeg($('eGasten').value) === null ? null : parseInt($('eGasten').value),
+    notitie_personeel: leeg($('eNotitie').value.trim())
+  };
+  if (!rij.titel || !rij.datum) return toast('Vul een titel en datum in.', true);
+  const { error } = id ? await db.from('events').update(rij).eq('id', id) : await db.from('events').insert(rij);
+  if (error) return toast(foutmelding(error), true);
+  sluitVenster(); toast('Event opgeslagen'); laadAlles();
+};
+window.eventWeg = async id => {
+  if (!confirm('Dit event verwijderen?')) return;
+  const { error } = await db.from('events').delete().eq('id', id);
+  if (error) return toast(foutmelding(error), true);
+  sluitVenster(); toast('Verwijderd'); laadAlles();
 };
 
 // ============ URENCORRECTIES ============
