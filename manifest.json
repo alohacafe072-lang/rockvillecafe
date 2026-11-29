@@ -1,0 +1,12 @@
+{
+  "name": "Rockville Team",
+  "short_name": "RV Team",
+  "start_url": "/team/",
+  "scope": "/team/",
+  "display": "standalone",
+  "background_color": "#121228",
+  "theme_color": "#12122a",
+  "icons": [
+    { "src": "/rv-appblack-purple-background.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }
+  ]
+}
