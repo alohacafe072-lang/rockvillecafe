@@ -468,6 +468,7 @@ window.urenDownload = () => {
   const regels = [['Medewerker','Contract','Datum','Van','Tot','Gewerkt','Uit te betalen','Notitie'].join(';')];
   const totalen = [];
   for (const m of S.medewerkers) {
+    if (m.rol === 'eigenaar') continue; // eigenaar staat niet op de loonlijst
     const diensten = S.diensten.filter(d => d.medewerker_id === m.id && ['ingepland','afgezegd'].includes(d.status) && d.datum >= van && d.datum <= tot);
     if (!diensten.length) continue;
     const contract = CONTRACT[S.gegevens[m.id]?.contract_type] || '';
@@ -559,7 +560,7 @@ function tekenRooster(){
       <button class="${!wk ? 'actief' : ''}" onclick="urenWeergave('maand')">${MAANDEN_VOL[mnd.van.getMonth()]}</button>
     </div>`;
   if (S.beheer) {
-    const rijen = S.medewerkers.filter(m => m.actief).map(m => {
+    const rijen = S.medewerkers.filter(m => m.actief && m.rol !== 'eigenaar').map(m => {
       if (wk) {
         const u = urenInWeek(m.id, ws);
         const o = urenOordeel(m.id, u.vast);
