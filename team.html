@@ -265,7 +265,7 @@ const S = {
   tab: 'rooster',
   week: maandag(new Date()),
   medewerkers: [], gegevens: {}, types: [], diensten: [], afwezig: [], reserveringen: [],
-  afwezigFilter: 'open', resFilter: 'vandaag'
+  afwezigFilter: 'open', resFilter: 'vandaag', urenWeergave: 'week'
 };
 
 // ============ INLOGGEN ============
@@ -334,7 +334,9 @@ async function start(){
 }
 
 async function laadAlles(){
-  const van = ymd(plusDagen(S.week, -7)), tot = ymd(plusDagen(S.week, 42));
+  const mnd = maandVan(S.week);
+  const van = ymd(new Date(Math.min(plusDagen(S.week, -7), mnd.van)));
+  const tot = ymd(new Date(Math.max(plusDagen(S.week, 42), mnd.tot)));
   const [m, g, t, d, a, r] = await Promise.all([
     db.from('medewerkers').select('*').order('voornaam'),
     db.from('medewerker_gegevens').select('*'),
@@ -412,6 +414,56 @@ function urenOordeel(medewerkerId, uren){
   return { kleur, doel, max, tekst: `${urenTekst(uren)} van ${doel} uur` };
 }
 
+const MAANDEN_VOL = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+// Maand van een week = de maand waarin de donderdag valt
+function maandVan(weekStart){
+  const do_ = plusDagen(weekStart, 3);
+  return { van: new Date(do_.getFullYear(), do_.getMonth(), 1), tot: new Date(do_.getFullYear(), do_.getMonth() + 1, 0) };
+}
+function urenInPeriode(medewerkerId, van, tot){
+  let totaal = 0, nogTeGaan = 0;
+  for (const d of S.diensten) {
+    if (d.medewerker_id !== medewerkerId || d.status !== 'ingepland' || d.datum < van || d.datum > tot) continue;
+    totaal += Number(d.uren);
+    if (d.datum >= vandaag()) nogTeGaan += Number(d.uren);
+  }
+  return { totaal, nogTeGaan };
+}
+function maandNorm(medewerkerId, mnd){
+  const g = S.gegevens[medewerkerId];
+  if (!g || g.contract_type === 'oproep' || g.uren_max == null) return '';
+  const f = mnd.tot.getDate() / 7;
+  return g.contract_type === 'vast'
+    ? `contract ≈ ${Math.round(g.uren_max * f)} u`
+    : `contract ≈ ${Math.round(g.uren_min * f)}–${Math.round(g.uren_max * f)} u`;
+}
+window.urenWeergave = async w => { S.urenWeergave = w; await laadAlles(); };
+window.urenDownload = () => {
+  const mnd = maandVan(S.week), van = ymd(mnd.van), tot = ymd(mnd.tot);
+  const nl = u => String(Math.round(u * 100) / 100).replace('.', ',');
+  const csv = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
+  const regels = [['Medewerker','Contract','Datum','Van','Tot','Uren','Notitie'].join(';')];
+  const totalen = [];
+  for (const m of S.medewerkers) {
+    const diensten = S.diensten.filter(d => d.medewerker_id === m.id && d.status === 'ingepland' && d.datum >= van && d.datum <= tot);
+    if (!diensten.length) continue;
+    const contract = CONTRACT[S.gegevens[m.id]?.contract_type] || '';
+    let som = 0;
+    for (const d of diensten) {
+      som += Number(d.uren);
+      regels.push([csv(volleNaam(m)), csv(contract), d.datum.split('-').reverse().join('-'), tijd(d.begintijd), tijd(d.eindtijd), nl(d.uren), csv(d.notitie)].join(';'));
+    }
+    totalen.push([csv(volleNaam(m)), csv(contract), '', '', 'TOTAAL', nl(som), ''].join(';'));
+  }
+  regels.push('', ...totalen);
+  const blob = new Blob(['\ufeff' + regels.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `uren-rockville-${MAANDEN_VOL[mnd.van.getMonth()]}-${mnd.van.getFullYear()}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
 // ============ AFWEZIGHEID ============
 function afwezigOp(medewerkerId, datum, begintijd){
   return S.afwezig.find(a => a.medewerker_id === medewerkerId && a.status !== 'afgewezen'
@@ -443,23 +495,40 @@ function tekenRooster(){
   if (ymd(ws) !== ymd(maandag(new Date()))) h += `<button class="knop licht klein vol" style="margin:-6px 0 14px" onclick="naarWeek(0)">Naar deze week</button>`;
 
   // Uren
+  const wk = S.urenWeergave === 'week';
+  const mnd = maandVan(ws);
+  const schakel = `<div class="segment" style="margin-bottom:8px">
+      <button class="${wk ? 'actief' : ''}" onclick="urenWeergave('week')">Week ${weeknummer(ws)}</button>
+      <button class="${!wk ? 'actief' : ''}" onclick="urenWeergave('maand')">${MAANDEN_VOL[mnd.van.getMonth()]}</button>
+    </div>`;
   if (S.beheer) {
     const rijen = S.medewerkers.filter(m => m.actief).map(m => {
-      const u = urenInWeek(m.id, ws);
-      const o = urenOordeel(m.id, u.vast);
-      if (m.rol === 'eigenaar' && u.vast === 0 && u.open === 0) return '';
-      const pct = o.max ? Math.min(100, (u.vast / o.max) * 100) : Math.min(100, u.vast / 40 * 100);
+      if (wk) {
+        const u = urenInWeek(m.id, ws);
+        const o = urenOordeel(m.id, u.vast);
+        if (m.rol === 'eigenaar' && u.vast === 0 && u.open === 0) return '';
+        const pct = o.max ? Math.min(100, (u.vast / o.max) * 100) : Math.min(100, u.vast / 40 * 100);
+        return `<div class="uren-rij">
+          <div>${esc(m.voornaam)} <small class="kleur-grijs">${CONTRACT[S.gegevens[m.id]?.contract_type] || ''}</small></div>
+          <div class="kleur-${o.kleur}">${o.tekst}${u.open ? ` <small class="kleur-grijs">(+${urenTekst(u.open)} open)</small>` : ''}</div>
+          <div class="balk"><i class="bg-${o.kleur}" style="width:${pct}%"></i></div>
+        </div>`;
+      }
+      const u = urenInPeriode(m.id, ymd(mnd.van), ymd(mnd.tot));
+      if (m.rol === 'eigenaar' && u.totaal === 0) return '';
+      const norm = maandNorm(m.id, mnd);
       return `<div class="uren-rij">
-        <div>${esc(m.voornaam)} <small class="kleur-grijs">${CONTRACT[S.gegevens[m.id]?.contract_type] || ''}</small></div>
-        <div class="kleur-${o.kleur}">${o.tekst}${u.open ? ` <small class="kleur-grijs">(+${urenTekst(u.open)} open)</small>` : ''}</div>
-        <div class="balk"><i class="bg-${o.kleur}" style="width:${pct}%"></i></div>
+        <div>${esc(m.voornaam)} <small class="kleur-grijs">${norm || CONTRACT[S.gegevens[m.id]?.contract_type] || ''}</small></div>
+        <div>${urenTekst(u.totaal)} uur${u.nogTeGaan ? ` <small class="kleur-grijs">(${urenTekst(u.nogTeGaan)} nog te gaan)</small>` : ''}</div>
       </div>`;
     }).join('');
-    h += `<div class="sub-kop" style="margin-top:0">Uren deze week</div><div class="uren-blok">${rijen || '<div class="leeg">Nog niemand in het team.</div>'}</div>`;
+    h += `<div class="sub-kop" style="margin-top:0">Uren</div>${schakel}<div class="uren-blok">${rijen || '<div class="leeg">Nog niemand in het team.</div>'}</div>`;
+    if (!wk) h += `<button class="knop licht klein vol" style="margin:-8px 0 16px" onclick="urenDownload()">⬇ Uren ${MAANDEN_VOL[mnd.van.getMonth()]} downloaden (Excel)</button>`;
   } else {
-    const u = urenInWeek(S.ik.id, ws);
-    const o = urenOordeel(S.ik.id, u.vast);
-    h += `<div class="uren-blok"><div class="uren-rij"><div>Mijn uren deze week</div><div class="kleur-${o.kleur === 'grijs' ? 'grijs' : 'groen'}">${o.tekst}</div></div></div>`;
+    let tekst;
+    if (wk) { const o = urenOordeel(S.ik.id, urenInWeek(S.ik.id, ws).vast); tekst = o.tekst; }
+    else { const u = urenInPeriode(S.ik.id, ymd(mnd.van), ymd(mnd.tot)); tekst = `${urenTekst(u.totaal)} uur${u.nogTeGaan ? ` <small class="kleur-grijs">(${urenTekst(u.nogTeGaan)} nog te gaan)</small>` : ''}`; }
+    h += `${schakel}<div class="uren-blok"><div class="uren-rij"><div>Mijn uren</div><div>${tekst}</div></div></div>`;
   }
 
   // Dagen
