@@ -251,7 +251,7 @@ const binnen24 = (datum, t) => { const u = urenTot(datum, t); return u < 24 && u
 const betaald = d => Number(d.uren_uitbetalen ?? d.uren);
 const urenTekst = u => (Math.round(u * 10) / 10).toString().replace('.', ',');
 const weeknummer = d => { const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const dn = x.getUTCDay() || 7; x.setUTCDate(x.getUTCDate() + 4 - dn); const j = new Date(Date.UTC(x.getUTCFullYear(),0,1)); return Math.ceil(((x - j) / 86400000 + 1) / 7); };
-const SOORT = { niet_beschikbaar: 'Niet beschikbaar', vakantie: 'Vakantie', ziek: 'Ziek' };
+const SOORT = { niet_beschikbaar: 'Niet beschikbaar', vakantie: 'Vakantie / vrij', ziek: 'Ziek' };
 const DAGDEEL = { hele_dag: 'hele dag', dag: 'overdag', avond: '’s avonds' };
 const CONTRACT = { vast: 'Vaste uren', minmax: 'Min-max', oproep: 'Oproepkracht' };
 const ROL = { eigenaar: 'Eigenaar', manager: 'Manager', medewerker: 'Medewerker' };
@@ -856,12 +856,12 @@ function tekenAfwezig(){
   const openVak = S.beheer ? S.afwezig.filter(a => a.status === 'aangevraagd').length : 0;
   let h = `<div class="segment">
       <button class="${tab === 'beschikbaar' ? 'actief' : ''}" onclick="beschTab('beschikbaar')">Wanneer kan ik</button>
-      <button class="${tab === 'afwezig' ? 'actief' : ''}" onclick="beschTab('afwezig')">Vakantie & ziek${openVak ? ` (${openVak})` : ''}</button>
+      <button class="${tab === 'afwezig' ? 'actief' : ''}" onclick="beschTab('afwezig')">Vrij & ziek${openVak ? ` (${openVak})` : ''}</button>
     </div>`;
   if (tab === 'beschikbaar') { $('scherm').innerHTML = h + tekenBeschikbaar(); return; }
-  h += `<p class="klein" style="color:var(--cream-dim);font-size:0.88rem;margin:0 0 12px">Vraag vakantie aan of meld je ziek.</p>
+  h += `<p class="klein" style="color:var(--cream-dim);font-size:0.88rem;margin:0 0 12px">Vraag vakantie of een vrije dag aan, of meld je ziek. Oproepkracht? Een dag niet kunnen zet je gewoon op ✗ bij "Wanneer kan ik".</p>
     <div class="rij" style="margin-bottom:6px">
-      <button class="knop licht klein" onclick="afwezigVenster('vakantie')">Vakantie</button>
+      <button class="knop licht klein" onclick="afwezigVenster('vakantie')">Vakantie / vrije dag</button>
       <button class="knop nee klein" onclick="afwezigVenster('ziek')">Ziek</button>
     </div>`;
 
@@ -977,7 +977,7 @@ window.beschWissel = async (mid, datum, deel) => {
 };
 
 window.afwezigVenster = soort => {
-  const titel = { niet_beschikbaar: 'Ik kan niet', vakantie: 'Vakantie aanvragen', ziek: 'Ziek melden' }[soort];
+  const titel = { niet_beschikbaar: 'Ik kan niet', vakantie: 'Vakantie of vrije dag aanvragen', ziek: 'Ziek melden' }[soort];
   const wieKeuze = S.beheer ? `<label class="veld"><span>Voor wie</span><select id="aWie">${S.medewerkers.filter(m => m.actief).map(m => `<option value="${m.id}" ${m.id === S.ik.id ? 'selected' : ''}>${esc(volleNaam(m))}</option>`).join('')}</select></label>` : '';
   venster(`
     <h3>${titel}</h3>
@@ -990,7 +990,7 @@ window.afwezigVenster = soort => {
     ${soort !== 'ziek'
       ? `<label class="veld"><span>Toelichting (optioneel)</span><input type="text" id="aNotitie" placeholder="${soort === 'vakantie' ? 'Bijv. Spanje' : 'Bijv. tentamen'}"></label>`
       : `<div class="melding paars">Je hoeft niet te zeggen wat je hebt. Beterschap! Meld je beter in de app als je weer kunt werken.</div>`}
-    ${soort === 'vakantie' && !S.beheer ? `<div class="melding">Je vakantie wordt aangevraagd. ${esc(S.medewerkers.find(m => m.rol === 'manager')?.voornaam || 'De manager')} keurt hem goed of af.</div>` : ''}
+    ${soort === 'vakantie' && !S.beheer ? `<div class="melding">Je aanvraag gaat ter goedkeuring naar ${esc(S.medewerkers.find(m => m.rol === 'manager')?.voornaam || 'de manager')}.</div>` : ''}
     <div class="knoppen">
       <button class="knop" onclick="afwezigOpslaan('${soort}')">${soort === 'vakantie' && !S.beheer ? 'Aanvragen' : 'Doorgeven'}</button>
       <button class="knop licht" onclick="sluitVenster()">Annuleren</button>
