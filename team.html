@@ -73,7 +73,7 @@ header{background:rgba(8,8,15,0.96);border-bottom:1px solid rgba(107,33,214,0.25
 
 /* ---------- ONDERBALK ---------- */
 nav{position:fixed;bottom:0;left:0;right:0;background:rgba(8,8,15,0.98);border-top:1px solid rgba(107,33,214,0.3);display:flex;z-index:60;padding-bottom:env(safe-area-inset-bottom);}
-nav button{flex:1;background:none;border:none;color:#9b8f78;padding:10px 4px 9px;cursor:pointer;font-size:0.66rem;letter-spacing:0.12em;text-transform:uppercase;position:relative;}
+nav button{flex:1;background:none;border:none;color:#9b8f78;padding:10px 2px 9px;cursor:pointer;font-size:0.6rem;letter-spacing:0.06em;text-transform:uppercase;position:relative;}
 nav button .ic{display:block;font-size:1.35rem;line-height:1.2;margin-bottom:1px;}
 nav button.actief{color:var(--purple-glow);}
 nav .bolletje{position:absolute;top:6px;left:calc(50% + 8px);background:var(--amber-glow);color:#000;font-size:0.62rem;font-weight:600;border-radius:9px;min-width:17px;height:17px;line-height:17px;padding:0 4px;letter-spacing:0;}
@@ -128,6 +128,24 @@ h2{font-family:'Bebas Neue',sans-serif;font-size:1.7rem;letter-spacing:0.05em;co
 .event .tt i{display:block;color:var(--cream-dim);font-size:0.8rem;}
 .plus-rij{display:flex;gap:4px;}
 .plus-rij .plus{flex:1;}
+.lijst{background:var(--kaart);border:1px solid rgba(168,85,247,0.22);margin-bottom:12px;}
+.lijst-kop{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;}
+.lijst-kop .nm{font-family:'Bebas Neue',sans-serif;font-size:1.25rem;letter-spacing:0.04em;color:var(--white);line-height:1.1;}
+.lijst-kop .nm small{display:block;font-family:'Oswald',sans-serif;font-size:0.68rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--cream-dim);}
+.lijst-kop .tel{font-size:0.95rem;white-space:nowrap;}
+.lijst-balk{height:4px;background:rgba(255,255,255,0.07);}
+.lijst-balk i{display:block;height:100%;background:var(--groen-licht);}
+.lijst-body{padding:2px 14px 12px;}
+.sectie{font-size:0.68rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--amber-glow);margin:14px 0 4px;}
+.taak{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px solid rgba(168,85,247,0.08);cursor:pointer;}
+.taak.sub{padding-left:30px;}
+.taak.kop{cursor:default;color:var(--cream-dim);}
+.taak .vak{flex:none;width:24px;height:24px;border:2px solid rgba(168,85,247,0.6);display:flex;align-items:center;justify-content:center;font-size:0.95rem;color:#000;margin-top:1px;}
+.taak.af .vak{background:var(--groen-licht);border-color:var(--groen-licht);}
+.taak .tk{flex:1;color:var(--white);font-size:0.95rem;line-height:1.35;}
+.taak.af .tk{color:rgba(255,255,255,0.55);}
+.taak .tk small{display:block;color:#86efac;font-size:0.74rem;}
+.taak.alleen-kijken{cursor:default;}
 .beschik-week{font-size:0.68rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--cream-dim);margin:16px 0 6px;}
 .beschik-rij{display:grid;grid-template-columns:1fr 92px 92px;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid rgba(168,85,247,0.08);}
 .beschik-rij .dg{color:var(--white);font-size:0.95rem;line-height:1.2;}
@@ -223,6 +241,7 @@ h2{font-family:'Bebas Neue',sans-serif;font-size:1.7rem;letter-spacing:0.05em;co
     <button data-tab="rooster" class="actief"><span class="ic">📅</span>Rooster<span class="bolletje verborgen" id="bolRooster"></span></button>
     <button data-tab="afwezig"><span class="ic">✋</span>Beschikbaar<span class="bolletje verborgen" id="bolAfwezig"></span></button>
     <button data-tab="reserveringen"><span class="ic">🍽️</span>Reserv.</button>
+    <button data-tab="taken"><span class="ic">✅</span>Taken<span class="bolletje verborgen" id="bolTaken"></span></button>
     <button data-tab="team"><span class="ic">👥</span>Team<span class="bolletje verborgen" id="bolTeam"></span></button>
   </nav>
 </div>
@@ -288,7 +307,7 @@ const S = {
   ik: null, beheer: false,
   tab: 'rooster',
   week: maandag(new Date()),
-  medewerkers: [], gegevens: {}, types: [], diensten: [], afwezig: [], reserveringen: [], correcties: [], beschikbaar: [], beschTab: 'beschikbaar', beschVoor: null, events: [], quiz: [],
+  medewerkers: [], gegevens: {}, types: [], diensten: [], afwezig: [], reserveringen: [], correcties: [], beschikbaar: [], beschTab: 'beschikbaar', beschVoor: null, events: [], quiz: [], lijsten: [], taken: [], afgevinkt: [], takenDatum: null, lijstOpen: {},
   afwezigFilter: 'open', resFilter: 'vandaag', urenWeergave: 'week'
 };
 
@@ -361,7 +380,9 @@ async function laadAlles(){
   const mnd = maandVan(S.week);
   const van = ymd(new Date(Math.min(plusDagen(S.week, -7), mnd.van)));
   const tot = ymd(new Date(Math.max(plusDagen(S.week, 42), mnd.tot)));
-  const [m, g, t, d, a, r, c, b, ev, qz] = await Promise.all([
+  if (!S.takenDatum) S.takenDatum = werkdag();
+  const tp = takenPeriodes(S.takenDatum);
+  const [m, g, t, d, a, r, c, b, ev, qz, tl, tk, af1, af2, af3] = await Promise.all([
     db.from('medewerkers').select('*').order('voornaam'),
     db.from('medewerker_gegevens').select('*'),
     db.from('diensttypes').select('*').eq('actief', true).order('begintijd'),
@@ -371,7 +392,12 @@ async function laadAlles(){
     db.from('urencorrecties').select('*').gte('aangemaakt', new Date(Date.now() - 60 * 86400000).toISOString()).order('aangemaakt'),
     db.from('beschikbaarheid').select('*').gte('datum', ymd(new Date(Math.min(plusDagen(S.week, -7), new Date())))).lte('datum', ymd(new Date(Math.max(plusDagen(S.week, 42), doelMaand().tot)))),
     db.from('events').select('*').gte('datum', van).lte('datum', tot).order('datum').order('begintijd'),
-    db.from('quiz_inschrijvingen').select('evenement,status,aantal_deelnemers')
+    db.from('quiz_inschrijvingen').select('evenement,status,aantal_deelnemers'),
+    db.from('takenlijsten').select('*').eq('actief', true).order('volgorde'),
+    db.from('taken').select('*').eq('actief', true).order('volgorde'),
+    db.from('taken_afgevinkt').select('*').gte('periode', van).lte('periode', tot),
+    db.from('taken_afgevinkt').select('*').in('periode', [tp.dag, tp.week, tp.maand, tp.vorigeWeek, tp.vorigeMaand]),
+    db.from('taken_afgevinkt').select('*').gte('periode', ymd(plusDagen(vanYmd(S.takenDatum), -6))).lte('periode', S.takenDatum)
   ]);
   S.medewerkers = m.data || [];
   S.gegevens = Object.fromEntries((g.data || []).map(x => [x.medewerker_id, x]));
@@ -383,6 +409,11 @@ async function laadAlles(){
   S.beschikbaar = b.data || [];
   S.events = ev.data || [];
   S.quiz = qz.data || [];
+  S.lijsten = tl.data || [];
+  S.taken = tk.data || [];
+  const afMap = new Map();
+  for (const x of [...(af1.data || []), ...(af2.data || []), ...(af3.data || [])]) afMap.set(x.id, x);
+  S.afgevinkt = [...afMap.values()];
   teken();
 }
 
@@ -397,6 +428,7 @@ function luisterLive(){
     .on('postgres_changes', { event: '*', schema: 'public', table: 'beschikbaarheid' }, herlaad)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, herlaad)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'quiz_inschrijvingen' }, herlaad)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'taken_afgevinkt' }, herlaad)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'reserveringen' }, herlaad)
     .subscribe();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) laadAlles(); });
@@ -418,6 +450,7 @@ function teken(){
   if (S.tab === 'rooster') tekenRooster();
   else if (S.tab === 'afwezig') tekenAfwezig();
   else if (S.tab === 'reserveringen') tekenReserveringen();
+  else if (S.tab === 'taken') tekenTaken();
   else if (S.tab === 'team') tekenTeam();
 }
 
@@ -425,6 +458,14 @@ function tekenBolletjes(){
   const zet = (id, n) => { const b = $(id); b.textContent = n; b.classList.toggle('verborgen', !n); };
   zet('bolRooster', S.diensten.filter(d => d.medewerker_id === S.ik.id && d.status === 'aanvraag').length
     + (S.beheer ? S.correcties.filter(c => c.status === 'aangevraagd').length : 0));
+  if (S.takenDatum === werkdag() && S.lijsten.length) {
+    let open = 0;
+    for (const l of lijstenOp(S.takenDatum)) {
+      open += achterstallig(l, S.takenDatum).taken.length;
+      if (l.frequentie === 'maandelijks') { const v = voortgang(l, S.takenDatum); open += v.totaal - v.af; }
+    }
+    zet('bolTaken', open);
+  }
   zet('bolAfwezig', S.beheer ? S.afwezig.filter(a => a.status === 'aangevraagd').length : (S.ik.rol !== 'eigenaar' && !ingevuld(S.ik.id) ? '!' : 0));
   zet('bolTeam', S.beheer ? contractMeldingen().length : 0);
 }
@@ -612,7 +653,8 @@ function tekenRooster(){
     const gasten = res.reduce((s, r) => s + (parseInt(r.aantal) || 0), 0);
     const extra = [
       ...jarig.map(m => `🎂 ${esc(m.voornaam)}`),
-      res.length ? `🍽️ ${res.length} res. · ${gasten} pers.` : ''
+      res.length ? `🍽️ ${res.length} res. · ${gasten} pers.` : '',
+      S.beheer && ds <= werkdag() ? afsluitStatus(ds) : ''
     ].filter(Boolean).join(' · ');
 
     h += `<div class="dag${ds === vandaag() ? ' vandaag' : ''}">
@@ -836,6 +878,135 @@ window.dienstAfzeggen = async id => {
   const { error } = await db.from('diensten').update({ status: 'afgezegd' }).eq('id', id);
   if (error) return toast(foutmelding(error), true);
   sluitVenster(); toast('Afgezegd — de uren tellen mee voor de uitbetaling'); laadAlles();
+};
+
+// ============ TAKEN ============
+// Een werkdag loopt door tot 07:00 de volgende ochtend (afsluiten na middernacht hoort bij de avond ervoor)
+function werkdag(){ const n = new Date(); if (n.getHours() < 7) n.setDate(n.getDate() - 1); return ymd(n); }
+function takenPeriodes(ds){
+  const d = vanYmd(ds);
+  return { dag: ds, week: ymd(maandag(d)), maand: ymd(new Date(d.getFullYear(), d.getMonth(), 1)),
+           vorigeWeek: ymd(plusDagen(maandag(d), -7)), vorigeMaand: ymd(new Date(d.getFullYear(), d.getMonth() - 1, 1)) };
+}
+function periodeVan(lijst, ds){ const p = takenPeriodes(ds); return lijst.frequentie === 'wekelijks' ? p.week : lijst.frequentie === 'maandelijks' ? p.maand : p.dag; }
+function lijstenOp(ds){
+  const wd = vanYmd(ds).getDay();
+  return S.lijsten.filter(l => l.frequentie !== 'weekdag' || l.weekdag === wd || achterstallig(l, ds).taken.length);
+}
+function takenVan(lijst, ds){
+  const wd = vanYmd(ds).getDay();
+  return S.taken.filter(t => t.lijst_id === lijst.id && (t.alleen_op_weekdag == null || t.alleen_op_weekdag === wd));
+}
+const vinkVan = (taakId, periode) => S.afgevinkt.find(a => a.taak_id === taakId && a.periode === periode);
+function voortgang(lijst, ds){
+  const per = periodeVan(lijst, ds);
+  const tk = takenVan(lijst, ds).filter(t => !t.kop);
+  return { af: tk.filter(t => vinkVan(t.id, per)).length, totaal: tk.length };
+}
+const TAKEN_START = '2026-11-30'; // eerste dag met takenlijsten in de app
+function achterstallig(lijst, ds){
+  if (lijst.frequentie === 'weekdag') {
+    // Dagtaak die niet af kwam (bijv. te druk): blijft openstaan tot hij gedaan is, maximaal tot dezelfde dag volgende week
+    const dow = vanYmd(ds).getDay();
+    if (dow === lijst.weekdag) return { taken: [], periode: null };
+    const periode = ymd(plusDagen(vanYmd(ds), -((dow - lijst.weekdag + 7) % 7)));
+    if (periode < TAKEN_START) return { taken: [], periode: null };
+    return { periode, taken: S.taken.filter(t => t.lijst_id === lijst.id && !t.kop && !vinkVan(t.id, periode)) };
+  }
+  if (lijst.frequentie !== 'wekelijks' && lijst.frequentie !== 'maandelijks') return { taken: [], periode: null };
+  const p = takenPeriodes(ds);
+  const periode = lijst.frequentie === 'wekelijks' ? p.vorigeWeek : p.vorigeMaand;
+  if (periode < TAKEN_START) return { taken: [], periode: null }; // perioden van vóór de start van de app tellen niet mee
+  return { periode, taken: takenVan(lijst, ds).filter(t => !t.kop && !vinkVan(t.id, periode)) };
+}
+function afsluitStatus(ds){
+  const l = S.lijsten.find(x => x.frequentie === 'dagelijks'); if (!l) return '';
+  const v = voortgang(l, ds); if (!v.af) return ds < werkdag() ? '<span class="kleur-rood">✅ afsluitlijst leeg</span>' : '';
+  return `<span class="${v.af === v.totaal ? 'kleur-groen' : 'kleur-oranje'}">✅ ${v.af}/${v.totaal}</span>`;
+}
+const FREQ_LABEL = { dagelijks: 'Elke dag', weekdag: 'Vandaag', wekelijks: 'Deze week', maandelijks: 'Deze maand' };
+
+function tekenTaken(){
+  const ds = S.takenDatum, wd = werkdag();
+  const isHuidig = ds === wd;
+  const d = vanYmd(ds);
+  let h = `<div class="week-nav">
+    <button class="pijl" onclick="takenDag(-1)">‹</button>
+    <div class="titel"><h2>${DAGEN[d.getDay()]} ${d.getDate()} ${MAANDEN[d.getMonth()]}</h2><small>${isHuidig ? 'Vandaag' : ds < wd ? 'Terugkijken' : 'Vooruitkijken'}</small></div>
+    <button class="pijl" onclick="takenDag(1)">›</button>
+  </div>`;
+  if (!isHuidig) h += `<button class="knop licht klein vol" style="margin:-6px 0 14px" onclick="takenDag(0)">Naar vandaag</button>`;
+  const magVinken = S.beheer || isHuidig;
+  if (!magVinken) h += `<div class="melding paars">Afvinken kan alleen voor vandaag.</div>`;
+
+  const lijsten = lijstenOp(ds);
+  for (const l of lijsten) {
+    const per = periodeVan(l, ds);
+    const eigenDag = l.frequentie !== 'weekdag' || l.weekdag === d.getDay();
+    const v = eigenDag ? voortgang(l, ds) : { af: 0, totaal: 0 };
+    const achter = achterstallig(l, ds);
+    const klaar = v.af === v.totaal && !achter.taken.length;
+    const open = S.lijstOpen[l.id + per] ?? !klaar;
+    const achterLabel = l.frequentie === 'weekdag' ? DAGEN[l.weekdag] : l.frequentie === 'wekelijks' ? 'vorige week' : 'vorige maand';
+    h += `<div class="lijst">
+      <div class="lijst-kop" onclick="lijstToggle('${l.id + per}', ${open ? 'false' : 'true'})">
+        <div class="nm">${esc(l.naam)}<small>${l.frequentie === 'weekdag' ? (eigenDag ? DAGEN[d.getDay()] : `<span class="kleur-rood">niet afgekomen op ${DAGEN[l.weekdag]}</span>`) : FREQ_LABEL[l.frequentie]}${l.frequentie === 'wekelijks' ? ` · week ${weeknummer(d)}` : l.frequentie === 'maandelijks' ? ` · ${MAANDEN_VOL[d.getMonth()]}` : ''}</small></div>
+        <div class="tel ${klaar ? 'kleur-groen' : v.af ? 'kleur-oranje' : 'kleur-grijs'}">${klaar ? '✓ ' : ''}${eigenDag ? `${v.af}/${v.totaal}` : ''}${achter.taken.length ? ` <span class="kleur-rood">+${achter.taken.length} open</span>` : ''} ${open ? '▴' : '▾'}</div>
+      </div>
+      <div class="lijst-balk"><i style="width:${v.totaal ? v.af / v.totaal * 100 : 0}%"></i></div>`;
+    if (open) {
+      h += `<div class="lijst-body">`;
+      if (achter.taken.length) {
+        h += `<div class="sectie" style="color:var(--rood-licht)">Nog open van ${achterLabel}</div>`;
+        for (const t of achter.taken) {
+          h += `<div class="taak${magVinken ? '' : ' alleen-kijken'}" ${magVinken ? `onclick="vink('${t.id}','${achter.periode}')"` : ''}>
+            <div class="vak" style="border-color:var(--rood-licht)"></div><div class="tk">${esc(t.tekst)}</div></div>`;
+        }
+      }
+      let sectie = null;
+      for (const t of (eigenDag ? takenVan(l, ds) : [])) {
+        if (t.sectie && t.sectie !== sectie) { h += `<div class="sectie">${esc(t.sectie)}</div>`; sectie = t.sectie; }
+        if (t.kop) { h += `<div class="taak kop${t.inspringen ? ' sub' : ''}"><div class="tk">${esc(t.tekst)}</div></div>`; continue; }
+        const vk = vinkVan(t.id, per);
+        const wie = vk ? `${esc(naam(vk.medewerker_id))} · ${new Date(vk.afgevinkt_op).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}${vk.periode !== ds || new Date(vk.afgevinkt_op).toDateString() !== d.toDateString() ? ' (' + new Date(vk.afgevinkt_op).toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' }) + ')' : ''}` : '';
+        h += `<div class="taak${vk ? ' af' : ''}${t.inspringen ? ' sub' : ''}${magVinken ? '' : ' alleen-kijken'}" ${magVinken ? `onclick="vink('${t.id}','${per}')"` : ''}>
+          <div class="vak">${vk ? '✓' : ''}</div>
+          <div class="tk">${esc(t.tekst)}${t.alleen_op_weekdag != null ? ' <span class="etiket afgezegd">alleen ' + DAGEN[t.alleen_op_weekdag] + '</span>' : ''}${wie ? `<small>✓ ${wie}</small>` : ''}</div>
+        </div>`;
+      }
+      h += `</div>`;
+    }
+    h += `</div>`;
+  }
+  if (!lijsten.length) h += `<div class="leeg">Geen takenlijsten voor deze dag.</div>`;
+  $('scherm').innerHTML = h;
+}
+window.takenDag = async n => {
+  S.takenDatum = n === 0 ? werkdag() : ymd(plusDagen(vanYmd(S.takenDatum), n));
+  S.lijstOpen = {};
+  await laadAlles();
+};
+window.lijstToggle = (sleutel, open) => { S.lijstOpen[sleutel] = open; teken(); };
+let vinkBezig = false;
+window.vink = async (taakId, periode) => {
+  if (vinkBezig) return;
+  const vk = vinkVan(taakId, periode);
+  if (vk && vk.medewerker_id !== S.ik.id && !S.beheer) return toast(`Afgevinkt door ${naam(vk.medewerker_id)}. Alleen die persoon kan het terugzetten.`, true);
+  vinkBezig = true;
+  let res;
+  if (vk) {
+    S.afgevinkt = S.afgevinkt.filter(a => a !== vk); teken();
+    res = await db.from('taken_afgevinkt').delete().eq('id', vk.id);
+  } else {
+    const tmp = { id: 'tmp' + Math.random(), taak_id: taakId, periode, medewerker_id: S.ik.id, afgevinkt_op: new Date().toISOString() };
+    S.afgevinkt.push(tmp); teken();
+    res = await db.from('taken_afgevinkt').insert({ taak_id: taakId, periode, medewerker_id: S.ik.id }).select().single();
+    S.afgevinkt = S.afgevinkt.filter(a => a !== tmp);
+    if (res.data) S.afgevinkt.push({ afgevinkt_op: tmp.afgevinkt_op, ...res.data });
+  }
+  vinkBezig = false;
+  if (res.error) { toast(res.error.code === '23505' ? 'Een collega heeft dit net afgevinkt.' : foutmelding(res.error), true); laadAlles(); return; }
+  teken();
 };
 
 // ============ EVENTS ============
