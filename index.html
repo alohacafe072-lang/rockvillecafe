@@ -94,6 +94,14 @@ section { padding:100px 40px; max-width:1200px; margin:0 auto; }
 
 /* MENU */
 #menu-section { padding-top:100px; }
+.kaart-knoppen { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; max-width:1000px; margin:0 auto; }
+.kaart-knop { display:flex; flex-direction:column; align-items:center; text-align:center; gap:6px; padding:28px 16px; background:var(--dark); border:1px solid rgba(107,33,214,0.35); text-decoration:none; transition:all 0.2s; }
+.kaart-knop:hover { background:var(--purple); border-color:var(--purple); transform:translateY(-2px); }
+.kaart-ic { font-size:2.2rem; line-height:1; }
+.kaart-nm { font-family:'Bebas Neue',sans-serif; font-size:1.7rem; line-height:1.1; letter-spacing:0.05em; color:var(--amber-glow); }
+.kaart-knop:hover .kaart-nm { color:var(--white); }
+.kaart-sub { font-family:'Oswald',sans-serif; font-weight:300; font-size:0.78rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--cream-dim); }
+@media (max-width:800px) { .kaart-knoppen { grid-template-columns:1fr 1fr; } .kaart-knop { padding:22px 10px; } .kaart-nm { font-size:1.4rem; } }
 .menu-tabs { display:flex; gap:2px; margin-bottom:40px; flex-wrap:wrap; justify-content:center; }
 .menu-tab { font-family:'Oswald',sans-serif; font-weight:400; font-size:0.82rem; letter-spacing:0.15em; text-transform:uppercase; padding:11px 28px; background:var(--dark); color:var(--cream-dim); border:1px solid rgba(107,33,214,0.15); cursor:pointer; transition:all 0.2s; }
 .menu-tab.active,.menu-tab:hover { background:var(--purple); color:var(--white); border-color:var(--purple); }
@@ -436,150 +444,11 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
 <section id="menu-section">
   <p class="section-label">Eten & Drinken</p>
   <h2 class="section-title">Menu</h2>
-  <div class="menu-tabs">
-    <button class="menu-tab active" data-tab="eten">🍔 Eten</button>
-    <button class="menu-tab" data-tab="cocktails">🍹 Cocktails</button>
-    <button class="menu-tab" data-tab="dranken">🍺 Drankenkaart</button>
-  </div>
-
-  <!-- ETEN -->
-  <div class="menu-panel active" id="tab-eten">
-    <div class="menu-grid">
-      <div class="menu-category">
-        <div class="menu-wings-box">
-          <div class="menu-wings-title">🍗 Wings</div>
-          <div class="menu-wings-detail">Small €11 · Large €20<br>Jack Daniels BBQ · Sweet Chili · Spicy Sriracha</div>
-        </div>
-        <div class="menu-cat-title">Burgers</div>
-        <div class="menu-cat-sub">100% Angus beef · Grilled medium · Sla, tomaat & ui</div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">The Royale With Cheese</div><div class="menu-item-desc">Home-made chili-mayo en melted cheddar</div></div><div class="menu-item-price">€14</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Smokin Cheese and Bacon</div><div class="menu-item-desc">Cheddar, steaky bacon en homemade chili-mayo</div></div><div class="menu-item-price">€15</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Red Hot Chili Pepper</div><div class="menu-item-desc">Spicy chili cheese, jalapeños sauce en pickles</div></div><div class="menu-item-price">€15</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Ex Pornstar</div><div class="menu-item-desc">Double beef, cheddar, pickles, Jack Daniels BBQ & fried egg</div></div><div class="menu-item-price">€18</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">The Mexican Chick</div><div class="menu-item-desc">Crispy corn fried chicken, jalapeños, nachos, guacamole</div></div><div class="menu-item-price">€15</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">The Vegan Mexican <span class="veg">√</span></div><div class="menu-item-desc">Avocado burger, nachos, jalapeños, vegan cheddar, guacamole</div></div><div class="menu-item-price">€15</div></div>
-        <div class="menu-cat-title" style="margin-top:20px;font-size:1.2rem;">Extra Toppings</div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Fried egg / Bacon / Onion rings / Gluten-free bun</div></div><div class="menu-item-price">€2</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Cheddar cheese / Jalapeños</div></div><div class="menu-item-price">€1</div></div>
-      </div>
-      <div class="menu-category">
-        <div class="menu-cat-title">Bar Snacks</div>
-        <div class="menu-cat-sub">Delen is het halve werk</div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Fries</div><div class="menu-item-desc">Small / Large</div></div><div class="menu-item-price">€5 / €7.50</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Loaded Fries – Chicken nuggets</div></div><div class="menu-item-price">€8.50</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Loaded Fries – Onion rings <span class="veg">√</span></div></div><div class="menu-item-price">€8.50</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Loaded Fries – Mix</div></div><div class="menu-item-price">€9.50</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Bitterballen (10 pcs)</div><div class="menu-item-desc">Classic Dutch, coarse mustard</div></div><div class="menu-item-price">€9</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Vegan Bitterballen (10 pcs) <span class="veg">√</span></div></div><div class="menu-item-price">€9</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Nachos <span class="veg">√</span></div><div class="menu-item-desc">Cheese, guacamole, pico de gallo, sour cream</div></div><div class="menu-item-price">€15</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Jalapeños Poppers <span class="veg">√</span></div></div><div class="menu-item-price">€8</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Chicken Nuggets</div></div><div class="menu-item-price">€8</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Onion Rings <span class="veg">√</span></div></div><div class="menu-item-price">€8</div></div>
-        <p class="menu-note"><span class="veg">√</span> = vegetarian · Vraag het personeel bij allergieën.</p>
-      </div>
-    </div>
-  </div>
-
-  <!-- COCKTAILS -->
-  <div class="menu-panel" id="tab-cocktails">
-    <div class="menu-grid">
-      <div class="menu-category">
-        <div class="menu-cat-title">Classic Cocktails</div>
-        <div class="menu-cat-sub">Tijdloze klassiekers</div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Mojito</div><div class="menu-item-desc">White Rum, Sugar, Lime, Soda Water, Mint leaves</div></div><div class="menu-item-price">€9</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Sex On The Bar</div><div class="menu-item-desc">Vodka, Peachtree, Orange Juice, Grenadine</div></div><div class="menu-item-price">€9</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Dark & Horny</div><div class="menu-item-desc">Spiced Rum, Lime, Ginger Beer, Angostura Bitters</div></div><div class="menu-item-price">€9</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Espresso Martini</div><div class="menu-item-desc">Vodka, Rum, Tequila, Gin, Lime, Cola</div></div><div class="menu-item-price">€10</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Long Island Iced Tea</div><div class="menu-item-desc">Vodka, Rum, Tequila, Gin, Triple Sec, Lime, Cola</div></div><div class="menu-item-price">€12</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Pornstar 43</div><div class="menu-item-desc">Licor 43, Vodka, Passoa, Passionfruit, Lime, Vegan Egg-white</div></div><div class="menu-item-price">€12</div></div>
-        <div class="menu-cat-title" style="margin-top:24px;font-size:1.2rem;">Virgins Mocktails</div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Nojito</div><div class="menu-item-desc">Sugar, Lime, Mint, Sprite</div></div><div class="menu-item-price">€6</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Sex on the Bar</div><div class="menu-item-desc">Orange Juice, Grenadine, Sugar</div></div><div class="menu-item-price">€6</div></div>
-      </div>
-      <div class="menu-category">
-        <div class="menu-cat-title">Specials Rocktails</div>
-        <div class="menu-cat-sub">Rockville signatures</div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Cherry Bomb</div><div class="menu-item-desc">Bacardi Razz, Vanilla, Cherry Syrup, Sprite</div></div><div class="menu-item-price">€9</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Southern Rock Mule</div><div class="menu-item-desc">Jack Daniels Honey, Green Tea, Lime, Ginger Beer</div></div><div class="menu-item-price">€9</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Paradiso</div><div class="menu-item-desc">Tequila Silver, Salmari, Orgeat, Sugar, Apple Juice</div></div><div class="menu-item-price">€10</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Aloha</div><div class="menu-item-desc">Licor 43, Vodka, Passoa, Passionfruit, Lime, Vegan Egg-white</div></div><div class="menu-item-price">€12</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Amaretto Sour</div><div class="menu-item-desc">Amaretto, Bourbon, Lime, Sugar, Vegan Egg-White, Angostura Bitters</div></div><div class="menu-item-price">€12</div></div>
-        <div class="menu-cat-title" style="margin-top:24px;font-size:1.2rem;">Aperitivo Spritz</div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Aperol Spritz</div><div class="menu-item-desc">Aperol, Prosecco, Sparkling water</div></div><div class="menu-item-price">€9.50</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Limoncello Spritz</div><div class="menu-item-desc">Limoncello, Prosecco, Sparkling water</div></div><div class="menu-item-price">€9.50</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Passionfruit Spritz</div><div class="menu-item-desc">Passionfruit Liquor, Prosecco, Sparkling water</div></div><div class="menu-item-price">€9.50</div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Ibiza Spritz</div><div class="menu-item-desc">Licor 43, Prosecco, Sparkling water</div></div><div class="menu-item-price">€9.50</div></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- DRANKENKAART -->
-  <div class="menu-panel" id="tab-dranken">
-    <div class="menu-full-grid">
-      <div class="menu-category">
-        <div class="menu-cat-title">🍺 Bier van de tap</div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Heineken</div><div class="menu-item-desc">Fluit / Vaasje / 0.5L</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Heineken 0.0</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Corona Twisted Blond</div><div class="menu-item-desc">Blond 5.2%</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Rockcity Haze</div><div class="menu-item-desc">IPA 0%</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Rockcity Shaky Bones</div><div class="menu-item-desc">American Blond 5.6%</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Rockcity Second Date</div><div class="menu-item-desc">Refurbished Double IPA 7.5%</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Beer of the Moment</div><div class="menu-item-desc">Ask our staff!</div></div></div>
-        <div class="menu-cat-title" style="margin-top:20px;font-size:1.2rem;">Van de fles</div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Hertog Jan</div><div class="menu-item-desc">8.5%</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Westmalle Tripel</div><div class="menu-item-desc">9.5%</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Desperado's</div><div class="menu-item-desc">5.9%</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Liefmans</div><div class="menu-item-desc">3.8%</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Apple Bandit</div><div class="menu-item-desc">4.5%</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Magners Cider</div><div class="menu-item-desc">4.5%</div></div></div>
-      </div>
-      <div class="menu-category">
-        <div class="menu-cat-title">🥫 Blikjes</div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Rockcity Choco Porter</div><div class="menu-item-desc">Choco Mocca Porter 4.5%</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Rockcity Koene Ridder</div><div class="menu-item-desc">Tripel 8%</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Rockcity Buried Treasure</div><div class="menu-item-desc">Double Stout 11%</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Guinness Stout</div><div class="menu-item-desc">4.2%</div></div></div>
-        <div class="menu-cat-title" style="margin-top:20px;font-size:1.2rem;">Low & No Alcohol</div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Heineken 0.0</div><div class="menu-item-desc">Bottle</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Radler</div><div class="menu-item-desc">0.0%</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Corona</div><div class="menu-item-desc">0.0%</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Rockcity Koene Ridder</div><div class="menu-item-desc">Canned 0.33%</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Rockcity Second Date</div><div class="menu-item-desc">Canned 0.33%</div></div></div>
-        <div class="menu-cat-title" style="margin-top:20px;font-size:1.2rem;">Wijnen</div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Pinot Grigio</div><div class="menu-item-desc">Dry White 12% · Glas / Fles</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Sweet White</div><div class="menu-item-desc">8.5% · Glas / Fles</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Merlot</div><div class="menu-item-desc">Red 13% · Glas / Fles</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Rosé</div><div class="menu-item-desc">Dry 12.5% · Glas / Fles</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Prosecco</div><div class="menu-item-desc">0.15% · Glas / Fles</div></div></div>
-      </div>
-      <div class="menu-category">
-        <div class="menu-cat-title">🥤 Soft drinks</div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Coca Cola / Zero / Light</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Sprite / Fanta Orange / Cassis</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Fuse Tea Green / Lemon</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Double Dutch Tonic / Ginger Ale</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Naturfrisk Bitter Lemon Bio</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Schulp Appelsap</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Chaudfontaine Still / Sparkling</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Old Jamaica Ginger Beer</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Red Bull</div><div class="menu-item-desc">via redbull.com</div></div></div>
-        <div class="menu-cat-title" style="margin-top:20px;font-size:1.2rem;">☕ Hot drinks</div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Espresso / Double</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Latte Macchiato / Cappuccino</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Hot Choco / w/ Whip Cream</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Warm Milk</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Tea</div><div class="menu-item-desc">Black, Green, Rooibos, Forest fruit, Earl Grey</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Fresh Mint / Ginger Tea</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Fresh Ginger & Orange</div></div></div>
-        <div class="menu-cat-title" style="margin-top:20px;font-size:1.2rem;">✨ Signature Specials</div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Irish Coffee</div><div class="menu-item-desc">Irish Whiskey & Cream</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Lebowski Coffee</div><div class="menu-item-desc">Kahlua, Vodka & Cream</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Spanish Coffee</div><div class="menu-item-desc">Licor 43 & Cream</div></div></div>
-        <div class="menu-item"><div class="menu-item-left"><div class="menu-item-name">Caribbean Choco</div><div class="menu-item-desc">Spiced Rum & Cream</div></div></div>
-
-        <p class="menu-note" style="text-align:center;font-size:1rem;color:var(--cream);margin-top:28px;padding:16px;background:rgba(107,33,214,0.1);border:1px solid rgba(107,33,214,0.25);">💬 Vraag onze medewerkers naar de actuele prijzen</p>
-      </div>
-    </div>
+  <div class="kaart-knoppen">
+    <a class="kaart-knop" href="rockville-menukaart.pdf" target="_blank" rel="noopener"><span class="kaart-ic">🍔</span><span class="kaart-nm">Menukaart</span><span class="kaart-sub">Burgers, wings &amp; bar snacks</span></a>
+    <a class="kaart-knop" href="rockville-drankenkaart.pdf" target="_blank" rel="noopener"><span class="kaart-ic">🍺</span><span class="kaart-nm">Drankenkaart</span><span class="kaart-sub">Bier, wijn, fris &amp; sterk</span></a>
+    <a class="kaart-knop" href="rockville-cocktailkaart.pdf" target="_blank" rel="noopener"><span class="kaart-ic">🍹</span><span class="kaart-nm">Cocktailkaart</span><span class="kaart-sub">Cocktails, rocktails &amp; spritz</span></a>
+    <a class="kaart-knop" href="rockville-rockcity-op-de-tap.pdf" target="_blank" rel="noopener"><span class="kaart-ic">🎸</span><span class="kaart-nm">Rock City op de tap</span><span class="kaart-sub">Onze bieren van de tap</span></a>
   </div>
 </section>
 
