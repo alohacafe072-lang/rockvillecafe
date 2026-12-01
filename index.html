@@ -202,6 +202,16 @@ section { padding:100px 40px; max-width:1200px; margin:0 auto; }
 /* Sluitingsdagen (komen uit de team-app) */
 .sluit-melding { margin:0 auto 22px; max-width:520px; background:rgba(139,32,32,0.55); border:1px solid rgba(248,113,113,0.7); color:#fff; padding:12px 18px; font-family:'Oswald',sans-serif; font-weight:400; font-size:0.95rem; letter-spacing:0.04em; line-height:1.5; }
 .sluit-melding div + div { margin-top:4px; }
+.tijden-tabel, .tijden-noot { display:none; }
+@media (min-width:801px) {
+  .tijden-klaar #barTijden, .tijden-klaar #keukenTijden { display:none !important; }
+  .tijden-klaar .tijden-tabel { display:table; border-collapse:collapse; font-family:'Oswald',sans-serif; font-weight:300; font-size:0.9rem; color:var(--cream-dim); }
+  .tijden-tabel th { font-weight:400; font-size:0.68rem; letter-spacing:0.2em; text-transform:uppercase; color:var(--purple-glow); text-align:left; padding:0 22px 8px 0; }
+  .tijden-tabel td { padding:4px 22px 4px 0; border-top:1px solid rgba(107,33,214,0.15); white-space:nowrap; }
+  .tijden-tabel td:first-child { color:var(--cream); font-weight:400; }
+  .tijden-tabel td.dicht { color:rgba(200,190,170,0.45); }
+  .tijden-klaar .tijden-noot { display:block; margin-top:10px; font-family:'Oswald',sans-serif; font-weight:300; font-size:0.78rem; color:var(--cream-dim); }
+}
 .keuken-tijden { margin-top:12px; font-family:'Oswald',sans-serif; font-weight:300; font-size:0.85rem; color:var(--cream-dim); line-height:1.6; }
 .keuken-tijden strong { color:var(--cream); font-weight:400; }
 .datum-info { display:block; font-size:0.85rem; color:var(--cream-dim); margin-top:4px; font-family:'Oswald',sans-serif; }
@@ -385,7 +395,6 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
   <ul class="nav-links" id="navLinks">
     <li><a href="#over-ons">Over ons</a></li>
     <li><a href="#menu-section">Menu</a></li>
-    <li><a href="#specials-section">Specials</a></li>
     <li><a href="#nieuws-section">Nieuws</a></li>
     <li><a href="#agenda-section">Agenda</a></li>
     <li><a href="#reserveren-section">Reserveren</a></li>
@@ -426,15 +435,9 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
     <p class="section-label">Over ons</p>
     <h2 class="section-title">Het verhaal</h2>
     <p>Welkom bij Rockville Café, het alternatieve rock-café aan het historische Verdronkenoord in Alkmaar. Rockville is geen doorsnee café — het is een plek die leeft. Een plek waar je binnenloopt voor een goed gesprek aan de bar, maar blijft hangen vanwege de gezellige vibe en een soundtrack die je nergens anders hoort.</p>
-    <p>Onze bar is gevuld met zorgvuldig geselecteerde speciaalbieren en creatieve cocktails — de perfecte match met onze menukaart. Die bestaat uit luxe <em>'Haute Friture'</em> bites om te delen en vers gerookte specialiteiten uit onze eigen smoker, zoals onze befaamde burgers, wings en pulled meats.</p>
+    <p>Onze bar is gevuld met zorgvuldig geselecteerde speciaalbieren en creatieve cocktails — de perfecte match met onze menukaart. Die bestaat uit sappige Angus-burgers, wings en luxe <em>'Haute Friture'</em> bar snacks om te delen.</p>
     <p>Wat Rockville echt uniek maakt, is onze bomvolle agenda. Van fanatieke pooltoernooien en breinbrekende pub & muziekquizzen tot meezingen tijdens onze tweewekelijkse karaoke en genieten van rauwe livemuziek — er is altijd een reden om langs te komen. Pak een keu, kies een bordspel, of claim je plekje op ons terras op de brug. Rockville wacht.</p>
     <a href="#agenda-section" class="agenda-btn">📅 Bekijk onze agenda</a>
-  </div>
-  <div class="pillars">
-    <div class="pillar"><span class="pillar-icon">🎸</span><div class="pillar-title">Alternative Rock & Live Music</div><p>Rauwe livemuziek en een soundtrack die je nergens anders hoort.</p></div>
-    <div class="pillar"><span class="pillar-icon">💨</span><div class="pillar-title">Smoking BBQ & Haute Friture</div><p>Vers gerookt uit onze eigen smoker. Burgers, wings en pulled meats.</p></div>
-    <div class="pillar"><span class="pillar-icon">🎱</span><div class="pillar-title">Pool, Games & Tournaments</div><p>Pooltoernooien, bordspellen en pubquizzen. Altijd actie.</p></div>
-    <div class="pillar"><span class="pillar-icon">🍹</span><div class="pillar-title">Craft Beer & Cocktails</div><p>Zorgvuldig geselecteerde speciaalbieren en creatieve cocktails.</p></div>
   </div>
 </section>
 
@@ -449,19 +452,6 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
     <a class="kaart-knop" href="rockville-drankenkaart.pdf" target="_blank" rel="noopener"><span class="kaart-ic">🍺</span><span class="kaart-nm">Drankenkaart</span><span class="kaart-sub">Bier, wijn, fris &amp; sterk</span></a>
     <a class="kaart-knop" href="rockville-cocktailkaart.pdf" target="_blank" rel="noopener"><span class="kaart-ic">🍹</span><span class="kaart-nm">Cocktailkaart</span><span class="kaart-sub">Cocktails, rocktails &amp; spritz</span></a>
     <a class="kaart-knop" href="rockville-rockcity-op-de-tap.pdf" target="_blank" rel="noopener"><span class="kaart-ic">🎸</span><span class="kaart-nm">Rock City op de tap</span><span class="kaart-sub">Onze bieren van de tap</span></a>
-  </div>
-</section>
-
-<div class="section-divider"></div>
-
-<!-- SPECIALS -->
-<section id="specials-section">
-  <p class="section-label">Deze maand uitgelicht</p>
-  <h2 class="section-title">Specials</h2>
-  <div class="specials-grid">
-    <div class="special-card"><span class="special-icon">🍺</span><div class="special-label">Bier van de maand</div><div class="special-name">Ask our staff</div><p class="special-desc">Vraag onze medewerkers naar het bier van de maand!</p></div>
-    <div class="special-card"><span class="special-icon">🍹</span><div class="special-label">Cocktail van de maand</div><div class="special-name">Ask our staff</div><p class="special-desc">Vraag onze medewerkers naar de cocktail van de maand!</p></div>
-    <div class="special-card"><span class="special-icon">🎉</span><div class="special-label">Zondag deal</div><div class="special-name">Royale With Cheese + Patat</div><p class="special-desc">Alle zondagen deze maand.</p><span class="special-price">€15</span></div>
   </div>
 </section>
 
@@ -705,6 +695,8 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
           <span style="color:var(--cream-dim);"><strong style="color:var(--cream);font-weight:400;">Zo</strong> 14:00–01:00</span>
         </div>
         <div class="keuken-tijden" id="keukenTijden" hidden></div>
+        <table class="tijden-tabel" id="tijdenTabel"></table>
+        <div class="tijden-noot" id="tijdenNoot"></div>
       </div>
     </div>
 
@@ -802,6 +794,23 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
     const bar = groepen(o => o.bar_van ? hm(o.bar_van) + '–' + hm(o.bar_tot) : 'Gesloten');
     const grid = document.getElementById('barTijden');
     if (grid) grid.innerHTML = bar.map(g => `<span style="color:var(--cream-dim);"><strong style="color:var(--cream);font-weight:400;">${g.dagen}</strong> ${g.k}</span>`).join('');
+    // Nette tabel voor computers: dag | bar | keuken
+    const tabel = document.getElementById('tijdenTabel');
+    if (tabel) {
+      const span = bl => bl.length ? bl[0].van + '–' + bl[bl.length - 1].tot : '';
+      const metLabels = openingstijden.find(o => (o.keuken || []).some(b => b.label));
+      const rijen = groepen(o => (o.bar_van ? hm(o.bar_van) + '–' + hm(o.bar_tot) : '') + '|' + span(o.keuken || []) + ((o.keuken || []).some(b => b.label) ? '*' : ''));
+      tabel.innerHTML = '<tr><th></th><th>Bar</th><th>Keuken</th></tr>' + rijen.map(g => {
+        const [bar, keuken] = g.k.split('|');
+        return `<tr><td>${g.dagen}</td><td class="${bar ? '' : 'dicht'}">${bar || 'Gesloten'}</td><td class="${keuken ? '' : 'dicht'}">${keuken || (bar ? 'Gesloten' : '')}</td></tr>`;
+      }).join('');
+      const noot = document.getElementById('tijdenNoot');
+      if (noot && metLabels) {
+        const b = metLabels.keuken;
+        noot.textContent = '* ' + b.map((x, i) => (i === 0 ? `Tot ${x.tot} ` : `vanaf ${x.van} `) + (x.label || '').toLowerCase()).join(', ');
+      }
+      tabel.closest('div').classList.add('tijden-klaar');
+    }
     const keuken = groepen(o => kTekst(o.keuken || [])).filter(g => g.k);
     const kBlok = document.getElementById('keukenTijden');
     if (kBlok && keuken.length) {
