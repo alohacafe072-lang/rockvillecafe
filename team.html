@@ -51,7 +51,7 @@ input[type=checkbox]{width:22px;height:22px;-webkit-appearance:checkbox;appearan
 label.veld{display:block;margin-bottom:12px;}
 label.veld span{display:block;font-size:0.68rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--cream-dim);margin-bottom:4px;}
 .rij{display:flex;gap:10px;}
-.rij > *{flex:1;}
+.rij > *{flex:1;min-width:0;}
 .vink{display:flex;gap:10px;align-items:flex-start;margin:6px 0 14px;font-size:0.92rem;color:rgba(255,255,255,0.88);}
 
 .knop{display:inline-block;background:var(--purple);color:var(--white);font-weight:600;font-size:0.8rem;letter-spacing:0.16em;text-transform:uppercase;border:1px solid var(--purple);padding:13px 16px;cursor:pointer;text-align:center;}
@@ -127,6 +127,20 @@ h2{font-family:'Bebas Neue',sans-serif;font-size:1.7rem;letter-spacing:0.05em;co
 .event .tt small{display:block;color:#fde7b0;font-size:0.8rem;}
 .event .tt i{display:block;color:var(--cream-dim);font-size:0.8rem;}
 .plus-rij{display:flex;gap:4px;}
+.gesloten{background:rgba(139,32,32,0.35);border:1px solid rgba(248,113,113,0.6);color:#fecaca;padding:10px 12px;margin-bottom:5px;font-size:0.95rem;}
+.gesloten b{color:#fff;letter-spacing:0.05em;}
+.gesloten.klikbaar{cursor:pointer;}
+.gesloten small{display:block;color:#fca5a5;font-size:0.76rem;}
+.gesloten.amber{background:rgba(245,185,66,0.12);border-color:rgba(245,185,66,0.5);color:#fde7b0;}
+.gesloten.amber small{color:#fcd34d;}
+.gesloten.vast{background:rgba(255,255,255,0.04);border-color:rgba(255,255,255,0.15);color:var(--cream-dim);}
+.open-tijden{font-size:0.78rem;color:var(--cream-dim);padding:0 2px 6px;}
+.keuze{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;}
+.keuze label{display:flex;gap:10px;align-items:center;background:var(--kaart);border:1px solid var(--rand);padding:11px 12px;cursor:pointer;}
+.keuze input{width:20px;height:20px;-webkit-appearance:radio;appearance:auto;accent-color:var(--purple);}
+.ot-dag{border-bottom:1px solid rgba(168,85,247,0.15);padding:10px 0;}
+.ot-dag .rij input{padding:9px 8px;}
+.ot-dag .titel{display:flex;justify-content:space-between;align-items:center;color:var(--white);margin-bottom:6px;}
 .plus-rij .plus{flex:1;}
 .lijst{background:var(--kaart);border:1px solid rgba(168,85,247,0.22);margin-bottom:12px;}
 .lijst-kop{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;}
@@ -309,7 +323,7 @@ const S = {
   ik: null, beheer: false,
   tab: 'rooster',
   week: maandag(new Date()),
-  medewerkers: [], gegevens: {}, types: [], diensten: [], afwezig: [], reserveringen: [], correcties: [], beschikbaar: [], beschTab: 'beschikbaar', beschVoor: null, events: [], quiz: [], lijsten: [], taken: [], afgevinkt: [], takenDatum: null, lijstOpen: {}, takenTab: 'taken', producten: [], bestel: [], bestelZoek: '',
+  medewerkers: [], gegevens: {}, types: [], diensten: [], afwezig: [], reserveringen: [], correcties: [], beschikbaar: [], beschTab: 'beschikbaar', beschVoor: null, events: [], quiz: [], lijsten: [], taken: [], afgevinkt: [], takenDatum: null, lijstOpen: {}, takenTab: 'taken', producten: [], bestel: [], bestelZoek: '', sluitingen: [], openingstijden: [],
   afwezigFilter: 'open', resFilter: 'vandaag', urenWeergave: 'week'
 };
 
@@ -384,7 +398,7 @@ async function laadAlles(){
   const tot = ymd(new Date(Math.max(plusDagen(S.week, 42), mnd.tot)));
   if (!S.takenDatum) S.takenDatum = werkdag();
   const tp = takenPeriodes(S.takenDatum);
-  const [m, g, t, d, a, r, c, b, ev, qz, tl, tk, af1, af2, af3, pr, br] = await Promise.all([
+  const [m, g, t, d, a, r, c, b, ev, qz, tl, tk, af1, af2, af3, pr, br, sl, ot] = await Promise.all([
     db.from('medewerkers').select('*').order('voornaam'),
     db.from('medewerker_gegevens').select('*'),
     db.from('diensttypes').select('*').eq('actief', true).order('begintijd'),
@@ -401,7 +415,9 @@ async function laadAlles(){
     db.from('taken_afgevinkt').select('*').in('periode', [tp.dag, tp.week, tp.maand, tp.vorigeWeek, tp.vorigeMaand]),
     db.from('taken_afgevinkt').select('*').gte('periode', ymd(plusDagen(vanYmd(S.takenDatum), -6))).lte('periode', S.takenDatum),
     db.from('producten').select('*').order('leverancier', { nullsFirst: false }).order('naam'),
-    db.from('bestelregels').select('*').or(`status.neq.geleverd,geleverd_op.gte.${new Date(Date.now() - 7 * 86400000).toISOString()}`).order('gevraagd_op')
+    db.from('bestelregels').select('*').or(`status.neq.geleverd,geleverd_op.gte.${new Date(Date.now() - 7 * 86400000).toISOString()}`).order('gevraagd_op'),
+    db.from('sluitingen').select('*').gte('datum', van).lte('datum', tot),
+    db.from('openingstijden').select('*')
   ]);
   S.medewerkers = m.data || [];
   S.gegevens = Object.fromEntries((g.data || []).map(x => [x.medewerker_id, x]));
@@ -420,6 +436,8 @@ async function laadAlles(){
   S.afgevinkt = [...afMap.values()];
   S.producten = pr.data || [];
   S.bestel = br.data || [];
+  S.sluitingen = sl.data || [];
+  S.openingstijden = ot.data || [];
   teken();
 }
 
@@ -437,6 +455,7 @@ function luisterLive(){
     .on('postgres_changes', { event: '*', schema: 'public', table: 'taken_afgevinkt' }, herlaad)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'bestelregels' }, herlaad)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'producten' }, herlaad)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'sluitingen' }, herlaad)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'reserveringen' }, herlaad)
     .subscribe();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) laadAlles(); });
@@ -667,6 +686,19 @@ function tekenRooster(){
 
     h += `<div class="dag${ds === vandaag() ? ' vandaag' : ''}">
       <div class="dag-kop"><span class="naam">${DAGEN[dag.getDay()]} ${dag.getDate()} ${MAANDEN[dag.getMonth()]}</span><span class="extra">${extra}</span></div>`;
+    const dicht = S.sluitingen.find(x => x.datum === ds);
+    const dt = dagTijden(ds);
+    if (dicht) {
+      const klik = S.beheer ? ` klikbaar" onclick="sluitVenster2('${ds}')` : '';
+      const sub = S.beheer ? `<small>${dicht.op_website ? 'Staat op de website' : 'Niet op de website'} · tik om te wijzigen</small>` : '';
+      const reden = dicht.reden ? ` — ${esc(dicht.reden)}` : '';
+      if (dicht.soort === 'gesloten') h += `<div class="gesloten${klik}">🚫 <b>GESLOTEN</b>${reden}${sub}</div>`;
+      else if (dicht.soort === 'keuken_gesloten') h += `<div class="gesloten amber${klik}">🍳 <b>KEUKEN GESLOTEN</b>${reden}${sub}</div>`;
+      else h += `<div class="gesloten amber${klik}">⏰ <b>AFWIJKENDE TIJDEN</b>${reden}<small>${tijdenTekst(dt)}</small>${sub}</div>`;
+    } else if (dt.gesloten) {
+      h += `<div class="gesloten vast">Vaste sluitingsdag</div>`;
+    }
+    if (!dt.gesloten && !(dicht && dicht.soort === 'afwijkend')) h += `<div class="open-tijden">${tijdenTekst(dt)}</div>`;
     for (const e of S.events.filter(x => x.datum === ds)) {
       const q = e.soort === 'quiz' ? quizOp(ds) : null;
       const info = [
@@ -712,7 +744,7 @@ function tekenRooster(){
       }).filter(Boolean);
       if (kan.length) h += `<div class="beschik-regel">✓ Kan nog: ${kan.join(', ')}</div>`;
       if (afw.length) h += `<div class="afwezig-regel">Afwezig: ${afw.map(a => `${esc(naam(a.medewerker_id))} (${SOORT[a.soort].toLowerCase()}${a.dagdeel !== 'hele_dag' ? ', ' + DAGDEEL[a.dagdeel] : ''}${a.status === 'aangevraagd' ? ', aangevraagd' : ''})`).join(', ')}</div>`;
-      h += `<div class="plus-rij"><button class="plus" onclick="dienstVenster(null,'${ds}')">+ Dienst</button><button class="plus" onclick="eventVenster(null,'${ds}')">+ Event</button></div>`;
+      h += `<div class="plus-rij"><button class="plus" onclick="dienstVenster(null,'${ds}')">+ Dienst</button><button class="plus" onclick="eventVenster(null,'${ds}')">+ Event</button>${dicht ? '' : `<button class="plus" style="color:var(--amber-glow);border-color:rgba(245,185,66,0.4)" onclick="sluitVenster2('${ds}')">Afwijkend</button>`}</div>`;
     }
     h += `</div>`;
   }
@@ -797,6 +829,7 @@ function checkDienst(bestaand){
     const m = mw(wie), g = S.gegevens[wie];
     const afw = afwezigOp(wie, datum, begin);
     if (afw) w.push({ rood: true, t: `${m.voornaam} is ${SOORT[afw.soort].toLowerCase()}${afw.dagdeel !== 'hele_dag' ? ' (' + DAGDEEL[afw.dagdeel] + ')' : ''} op deze dag.` });
+    if (dagTijden(datum).gesloten) w.push({ rood: true, t: `Let op: op deze dag zijn jullie gesloten${S.sluitingen.find(x => x.datum === datum)?.reden ? ' (' + esc(S.sluitingen.find(x => x.datum === datum).reden) + ')' : ''}.` });
     const bs = beschOp(wie, datum, dagdeelVan(begin));
     if (!afw && bs && !bs.kan) w.push({ rood: true, t: `${m.voornaam} heeft aangegeven ${dagdeelVan(begin) === 'avond' ? '’s avonds' : 'overdag'} niet te kunnen op deze dag.` });
     // Rusttijd: minimaal 11 uur tussen twee diensten (horeca-cao)
@@ -1203,6 +1236,118 @@ window.productOpslaan = async id => {
   toast('Opgeslagen'); await laadAlles(); productenBeheer();
 };
 
+// ============ OPENINGSTIJDEN & UITZONDERINGEN ============
+// Tijden voor een datum: vast weekschema, eventueel overschreven door een uitzondering
+function dagTijden(ds){
+  const wd = vanYmd(ds).getDay();
+  const ot = S.openingstijden.find(o => o.weekdag === wd) || { bar_van: null, keuken: [] };
+  const u = S.sluitingen.find(x => x.datum === ds);
+  let bar = ot.bar_van ? { van: tijd(ot.bar_van), tot: tijd(ot.bar_tot) } : null;
+  let keuken = ot.keuken || [];
+  if (u?.soort === 'gesloten') { bar = null; keuken = []; }
+  else if (u?.soort === 'keuken_gesloten') keuken = [];
+  else if (u?.soort === 'afwijkend') { bar = u.bar_van ? { van: tijd(u.bar_van), tot: tijd(u.bar_tot) } : null; keuken = u.keuken || []; }
+  return { gesloten: !bar, bar, keuken, uitzondering: u };
+}
+function tijdenTekst(dt){
+  if (dt.gesloten) return 'Gesloten';
+  const k = dt.keuken.length ? dt.keuken.map(b => `${b.van}–${b.tot}${b.label ? ' ' + b.label.toLowerCase() : ''}`).join(', ') : 'dicht';
+  return `🍺 Bar ${dt.bar.van}–${dt.bar.tot} · 🍳 Keuken ${k}`;
+}
+const blokVelden = (pre, blokken) => [0, 1].map(i => `
+  <div class="rij">
+    <label class="veld"><span>Keuken ${i + 1}</span><input type="time" id="${pre}KVan${i}" value="${blokken[i]?.van || ''}"></label>
+    <label class="veld"><span>tot</span><input type="time" id="${pre}KTot${i}" value="${blokken[i]?.tot || ''}"></label>
+    <label class="veld" style="flex:1.4"><span>Naam</span><input id="${pre}KLab${i}" value="${esc(blokken[i]?.label || '')}" placeholder="${i ? 'Avondkaart' : 'Kleine kaart'}"></label>
+  </div>`).join('');
+const leesBlokken = pre => [0, 1].map(i => ({ van: $(pre + 'KVan' + i).value, tot: $(pre + 'KTot' + i).value, label: $(pre + 'KLab' + i).value.trim() })).filter(b => b.van && b.tot);
+
+window.sluitVenster2 = ds => {
+  const x = S.sluitingen.find(y => y.datum === ds);
+  const wd = vanYmd(ds).getDay();
+  const ot = S.openingstijden.find(o => o.weekdag === wd) || {};
+  const soort = x?.soort || 'gesloten';
+  const bar = x?.soort === 'afwijkend' ? { van: tijd(x.bar_van), tot: tijd(x.bar_tot) } : { van: tijd(ot.bar_van), tot: tijd(ot.bar_tot) };
+  const keuken = x?.soort === 'afwijkend' ? (x.keuken || []) : (ot.keuken || []);
+  const diensten = S.diensten.filter(d => d.datum === ds && !['geweigerd','afgezegd'].includes(d.status));
+  const res = S.reserveringen.filter(r => r.datum === ds && r.status !== 'afgewezen' && r.status !== 'geannuleerd');
+  venster(`
+    <h3>${datumMooi(ds)} ${vanYmd(ds).getFullYear()}</h3>
+    <p class="klein" style="color:var(--cream-dim);margin-bottom:10px">Normaal: ${tijdenTekst({ gesloten: !ot.bar_van, bar: { van: tijd(ot.bar_van), tot: tijd(ot.bar_tot) }, keuken: ot.keuken || [] })}</p>
+    <div class="keuze">
+      <label><input type="radio" name="sSoort" value="gesloten" ${soort === 'gesloten' ? 'checked' : ''}> 🚫 Hele zaak gesloten</label>
+      <label><input type="radio" name="sSoort" value="keuken_gesloten" ${soort === 'keuken_gesloten' ? 'checked' : ''}> 🍳 Alleen de keuken gesloten</label>
+      <label><input type="radio" name="sSoort" value="afwijkend" ${soort === 'afwijkend' ? 'checked' : ''}> ⏰ Andere openingstijden</label>
+    </div>
+    <div id="sTijden" class="${soort === 'afwijkend' ? '' : 'verborgen'}">
+      <div class="rij">
+        <label class="veld"><span>Bar open</span><input type="time" id="sBarVan" value="${bar.van}"></label>
+        <label class="veld"><span>Bar dicht</span><input type="time" id="sBarTot" value="${bar.tot}"></label>
+      </div>
+      ${blokVelden('s', keuken)}
+      <p class="klein" style="color:var(--cream-dim);font-size:0.8rem;margin:-4px 0 10px">Keuken die dag dicht? Laat de keukentijden leeg.</p>
+    </div>
+    <label class="veld"><span>Reden (optioneel)</span><input id="sReden" value="${esc(x?.reden)}" placeholder="Bijv. besloten feest, Kerst"></label>
+    <label class="vink"><input type="checkbox" id="sWeb" ${!x || x.op_website ? 'checked' : ''}> <span>Tonen op de website</span></label>
+    ${!x && (diensten.length || res.length) ? `<div class="melding">Op deze dag ${[diensten.length ? `${diensten.length} dienst${diensten.length === 1 ? '' : 'en'}` : '', res.length ? `${res.length} reservering${res.length === 1 ? '' : 'en'}` : ''].filter(Boolean).join(' en ')} gepland. Die blijven staan, pas ze zelf aan.</div>` : ''}
+    <div class="knoppen">
+      <button class="knop" onclick="sluitingOpslaan('${ds}','${x?.id || ''}')">Opslaan</button>
+      <button class="knop licht" onclick="sluitVenster()">Annuleren</button>
+    </div>
+    ${x ? `<button class="knop ok vol" style="margin-top:8px" onclick="sluitingWeg('${x.id}')">Gewone tijden — uitzondering verwijderen</button>` : ''}`);
+  document.querySelectorAll('input[name=sSoort]').forEach(r => r.onchange = () => $('sTijden').classList.toggle('verborgen', r.value !== 'afwijkend' || !r.checked));
+};
+window.sluitingOpslaan = async (ds, id) => {
+  const soort = document.querySelector('input[name=sSoort]:checked').value;
+  const rij = { datum: ds, soort, reden: $('sReden').value.trim() || null, op_website: $('sWeb').checked, bar_van: null, bar_tot: null, keuken: null };
+  if (soort === 'afwijkend') {
+    rij.bar_van = $('sBarVan').value || null; rij.bar_tot = $('sBarTot').value || null;
+    if (!rij.bar_van || !rij.bar_tot) return toast('Vul de openingstijden van de bar in (of kies "Hele zaak gesloten").', true);
+    rij.keuken = leesBlokken('s');
+  }
+  const { error } = id ? await db.from('sluitingen').update(rij).eq('id', id) : await db.from('sluitingen').insert({ ...rij, aangemaakt_door: S.ik.id });
+  if (error) return toast(foutmelding(error), true);
+  sluitVenster(); toast(rij.op_website ? 'Opgeslagen — staat nu op de website' : 'Opgeslagen'); laadAlles();
+};
+window.sluitingWeg = async id => {
+  if (!confirm('Uitzondering verwijderen? Dan gelden weer de gewone openingstijden, ook op de website.')) return;
+  const { error } = await db.from('sluitingen').delete().eq('id', id);
+  if (error) return toast(foutmelding(error), true);
+  sluitVenster(); toast('Verwijderd'); laadAlles();
+};
+window.openingstijdenVenster = () => {
+  const volg = [1, 2, 3, 4, 5, 6, 0];
+  venster(`<h3>Vaste openingstijden</h3>
+    <p class="klein" style="color:var(--cream-dim);margin-bottom:8px">Dit staat ook onderaan de website. Een losse dag afwijkend? Gebruik dan "Afwijkend" in het rooster.</p>
+    ${volg.map(wd => {
+      const o = S.openingstijden.find(x => x.weekdag === wd) || { keuken: [] };
+      return `<div class="ot-dag">
+        <div class="titel"><b>${DAGEN[wd][0].toUpperCase() + DAGEN[wd].slice(1)}</b>
+          <label class="vink" style="margin:0"><input type="checkbox" id="o${wd}Open" ${o.bar_van ? 'checked' : ''} onchange="$('o${wd}Velden').classList.toggle('verborgen', !this.checked)"> <span>Open</span></label></div>
+        <div id="o${wd}Velden" class="${o.bar_van ? '' : 'verborgen'}">
+          <div class="rij">
+            <label class="veld"><span>Bar open</span><input type="time" id="o${wd}BarVan" value="${tijd(o.bar_van)}"></label>
+            <label class="veld"><span>Bar dicht</span><input type="time" id="o${wd}BarTot" value="${tijd(o.bar_tot)}"></label>
+          </div>
+          ${blokVelden('o' + wd, o.keuken || [])}
+        </div>
+      </div>`;
+    }).join('')}
+    <div class="knoppen"><button class="knop" onclick="openingstijdenOpslaan()">Opslaan</button><button class="knop licht" onclick="sluitVenster()">Annuleren</button></div>`);
+};
+window.openingstijdenOpslaan = async () => {
+  for (const wd of [0, 1, 2, 3, 4, 5, 6]) {
+    const open = $('o' + wd + 'Open').checked;
+    const rij = open
+      ? { bar_van: $('o' + wd + 'BarVan').value || null, bar_tot: $('o' + wd + 'BarTot').value || null, keuken: leesBlokken('o' + wd) }
+      : { bar_van: null, bar_tot: null, keuken: [] };
+    if (open && (!rij.bar_van || !rij.bar_tot)) return toast(`Vul de bartijden in voor ${DAGEN[wd]}.`, true);
+    const { error } = await db.from('openingstijden').update(rij).eq('weekdag', wd);
+    if (error) return toast(foutmelding(error), true);
+  }
+  sluitVenster(); toast('Openingstijden opgeslagen — ook op de website'); laadAlles();
+};
+
 // ============ EVENTS ============
 const EVENT_SOORT = {
   quiz: { naam: 'Quiz', ic: '🧠' }, live: { naam: 'Live muziek', ic: '🎸' },
@@ -1540,6 +1685,7 @@ function tekenTeam(){
   if (S.beheer) {
     h += contractMeldingen().map(x => `<div class="melding${x.rood ? ' rood' : ''}" style="margin-top:10px">${esc(x.t)}</div>`).join('');
     h += `<button class="knop vol" style="margin:14px 0 6px" onclick="medewerkerVenster(null)">+ Medewerker toevoegen</button>`;
+    h += `<button class="knop licht vol" style="margin:0 0 6px" onclick="openingstijdenVenster()">🕐 Openingstijden bar & keuken</button>`;
   } else {
     h += `<button class="knop licht vol" style="margin:12px 0 6px" onclick="mijnGegevens()">Mijn gegevens</button>`;
   }

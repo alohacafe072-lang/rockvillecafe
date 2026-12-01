@@ -191,6 +191,15 @@ section { padding:100px 40px; max-width:1200px; margin:0 auto; }
   opacity: 1;
 }
 .form-group input[type="date"],.form-group input[type="time"] { color-scheme: dark; }
+/* Sluitingsdagen (komen uit de team-app) */
+.sluit-melding { margin:0 auto 22px; max-width:520px; background:rgba(139,32,32,0.55); border:1px solid rgba(248,113,113,0.7); color:#fff; padding:12px 18px; font-family:'Oswald',sans-serif; font-weight:400; font-size:0.95rem; letter-spacing:0.04em; line-height:1.5; }
+.sluit-melding div + div { margin-top:4px; }
+.keuken-tijden { margin-top:12px; font-family:'Oswald',sans-serif; font-weight:300; font-size:0.85rem; color:var(--cream-dim); line-height:1.6; }
+.keuken-tijden strong { color:var(--cream); font-weight:400; }
+.datum-info { display:block; font-size:0.85rem; color:var(--cream-dim); margin-top:4px; font-family:'Oswald',sans-serif; }
+.datum-let-op { display:block; font-size:0.85rem; color:var(--amber-glow); margin-top:4px; font-family:'Oswald',sans-serif; }
+.sluit-melding.amber { background:rgba(120,80,10,0.55); border-color:rgba(245,185,66,0.7); }
+.datum-dicht { display:block; font-size:0.85rem; color:#fca5a5; margin-top:4px; font-family:'Oswald',sans-serif; }
 .form-group input[type="date"]:invalid,.form-group input[type="time"]:invalid { color:rgba(255,255,255,0.85); }
 
 /* Dropdown-pijltje terugbrengen (appearance:none haalt hem weg) */
@@ -392,6 +401,7 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
       <div class="ring ring1"></div>
       <img src="rockville-logo-2025.png" alt="Rockville Café Alkmaar">
     </div>
+    <div id="sluitMelding" class="sluit-melding" hidden></div>
     <p class="hero-welcome">Welcome</p>
     <h1 class="hero-friends">Rockville Friends!</h1>
     <p class="hero-subtitle">Stay up to date with us</p>
@@ -699,10 +709,10 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
         <div class="form-group"><label>Naam *</label><input type="text" name="Naam" placeholder="Jouw naam" required></div>
         <div class="form-group"><label>Telefoonnummer *</label><input type="tel" name="Telefoonnummer" placeholder="+31 6..." required></div>
         <div class="form-group"><label>E-mailadres *</label><input type="email" name="email" placeholder="jouw@email.nl" required></div>
-        <div class="form-group"><label>Datum *</label><input type="date" name="Datum" required></div>
-        <div class="form-group"><label>Tijdstip *</label><input type="time" name="Tijdstip" required></div>
+        <div class="form-group"><label>Datum *</label><input type="date" name="Datum" required onchange="checkDicht(this)"><span id="datumDicht" class="datum-dicht" hidden></span><span id="datumInfo" class="datum-info" hidden></span><span id="datumLetOp" class="datum-let-op" hidden></span></div>
+        <div class="form-group"><label>Tijdstip *</label><input type="time" name="Tijdstip" required onchange="checkDicht(this.form.querySelector('[name=Datum]'))"></div>
         <div class="form-group"><label>Aantal personen *</label><input type="number" name="Aantal personen" min="1" max="40" placeholder="Bijv. 4" required oninput="checkGroep(this)"><span id="groepHint" style="display:none;font-size:0.8rem;color:var(--amber-glow);font-style:italic;margin-top:4px;">Grote groep — zet even bij opmerkingen of jullie willen eten.</span></div>
-        <div class="form-group"><label>Waar hebben jullie zin in?</label><select name="Gelegenheid">
+        <div class="form-group"><label>Waar hebben jullie zin in?</label><select name="Gelegenheid" onchange="checkDicht(this.form.querySelector('[name=Datum]'))">
           <option value="">Selecteer...</option>
           <option>Hapje eten en drinken</option>
           <option>Alleen wat drinken</option>
@@ -817,7 +827,7 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
       <!-- Openingstijden -->
       <div>
         <div style="font-family:'Oswald',sans-serif;font-weight:600;font-size:0.72rem;letter-spacing:0.3em;text-transform:uppercase;color:var(--purple-glow);margin-bottom:18px;">Openingstijden</div>
-        <div class="footer-hours-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;font-family:'Oswald',sans-serif;font-weight:300;font-size:0.85rem;">
+        <div class="footer-hours-grid" id="barTijden" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;font-family:'Oswald',sans-serif;font-weight:300;font-size:0.85rem;">
           <span style="color:var(--cream-dim);"><strong style="color:var(--cream);font-weight:400;">Ma</strong> Gesloten</span>
           <span style="color:var(--cream-dim);"><strong style="color:var(--cream);font-weight:400;">Vr</strong> 12:00–03:00</span>
           <span style="color:var(--cream-dim);"><strong style="color:var(--cream);font-weight:400;">Di–Wo</strong> 17:00–01:00</span>
@@ -825,6 +835,7 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
           <span style="color:var(--cream-dim);"><strong style="color:var(--cream);font-weight:400;">Do</strong> 17:00–02:00</span>
           <span style="color:var(--cream-dim);"><strong style="color:var(--cream);font-weight:400;">Zo</strong> 14:00–01:00</span>
         </div>
+        <div class="keuken-tijden" id="keukenTijden" hidden></div>
       </div>
     </div>
 
@@ -882,10 +893,118 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
     if (hint) hint.style.display = Number(veld.value) > 8 ? 'block' : 'none';
   }
 
+  // ---- Openingstijden & uitzonderingen (beheerd in de team-app) ----
+  let openingstijden = [], sluitingen = [];
+  const DAGNAAM = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
+  const DAGKORT = ['Zo','Ma','Di','Wo','Do','Vr','Za'];
+  const MAAND = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+  const mooi = ds => { const [y,m,d] = ds.split('-').map(Number); const dt = new Date(y, m-1, d); return DAGNAAM[dt.getDay()] + ' ' + d + ' ' + MAAND[m-1]; };
+  const hoofd = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const esc = t => String(t ?? '').replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
+  const hm = t => (t || '').slice(0,5);
+  const ymdNu = (plus = 0) => { const d = new Date(); d.setDate(d.getDate() + plus); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+  const kTekst = blokken => blokken.map(b => `${b.van}–${b.tot}${b.label ? ' ' + b.label.toLowerCase() : ''}`).join(', ');
+
+  function dagTijden(ds){
+    const [y,m,d] = ds.split('-').map(Number); const wd = new Date(y, m-1, d).getDay();
+    const o = openingstijden.find(x => x.weekdag === wd);
+    if (!o) return null; // nog niet geladen
+    const u = sluitingen.find(x => x.datum === ds);
+    let bar = o.bar_van ? { van: hm(o.bar_van), tot: hm(o.bar_tot) } : null, keuken = o.keuken || [];
+    if (u?.soort === 'gesloten') { bar = null; keuken = []; }
+    else if (u?.soort === 'keuken_gesloten') keuken = [];
+    else if (u?.soort === 'afwijkend') { bar = u.bar_van ? { van: hm(u.bar_van), tot: hm(u.bar_tot) } : null; keuken = u.keuken || []; }
+    return { bar, keuken, u };
+  }
+
+  function toonOpeningstijden(){
+    const volg = [1,2,3,4,5,6,0];
+    // aaneengesloten dagen met dezelfde tijden samenvoegen
+    const groepen = (sleutel) => {
+      const uit = [];
+      for (const wd of volg) {
+        const o = openingstijden.find(x => x.weekdag === wd); if (!o) continue;
+        const k = sleutel(o);
+        const laatste = uit[uit.length - 1];
+        if (laatste && laatste.k === k) laatste.tot = wd; else uit.push({ k, van: wd, tot: wd });
+      }
+      return uit.map(g => ({ ...g, dagen: g.van === g.tot ? DAGKORT[g.van] : DAGKORT[g.van] + '–' + DAGKORT[g.tot] }));
+    };
+    const bar = groepen(o => o.bar_van ? hm(o.bar_van) + '–' + hm(o.bar_tot) : 'Gesloten');
+    const grid = document.getElementById('barTijden');
+    if (grid) grid.innerHTML = bar.map(g => `<span style="color:var(--cream-dim);"><strong style="color:var(--cream);font-weight:400;">${g.dagen}</strong> ${g.k}</span>`).join('');
+    const keuken = groepen(o => kTekst(o.keuken || [])).filter(g => g.k);
+    const kBlok = document.getElementById('keukenTijden');
+    if (kBlok && keuken.length) {
+      kBlok.innerHTML = '<strong>Keuken</strong><br>' + keuken.map(g => `<strong>${g.dagen}</strong> ${esc(g.k)}`).join('<br>');
+      kBlok.hidden = false;
+    }
+  }
+
+  function toonMeldingen(){
+    const grens = ymdNu(14);
+    const blok = document.getElementById('sluitMelding');
+    const tonen = sluitingen.filter(x => x.datum <= grens);
+    if (!blok || !tonen.length) return;
+    blok.innerHTML = tonen.map(x => {
+      const dag = hoofd(mooi(x.datum));
+      const reden = x.reden ? ` — ${esc(x.reden)}` : '';
+      if (x.soort === 'keuken_gesloten') return `<div>🍳 <strong>${dag}: keuken gesloten</strong>${reden}</div>`;
+      if (x.soort === 'afwijkend') {
+        const k = (x.keuken || []).length ? `, keuken ${esc(kTekst(x.keuken))}` : ', keuken gesloten';
+        return `<div>⏰ <strong>${dag}: open ${hm(x.bar_van)}–${hm(x.bar_tot)}</strong>${k}${reden}</div>`;
+      }
+      return `<div>🚫 <strong>${dag} gesloten</strong>${reden}</div>`;
+    }).join('');
+    if (tonen.every(x => x.soort !== 'gesloten')) blok.classList.add('amber');
+    blok.hidden = false;
+  }
+
+  (async function laadTijden(){
+    try {
+      const kop = { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } };
+      const [r1, r2] = await Promise.all([
+        fetch(`${SUPABASE_URL}/rest/v1/openingstijden?select=*`, kop),
+        fetch(`${SUPABASE_URL}/rest/v1/sluitingen?select=datum,reden,soort,bar_van,bar_tot,keuken&order=datum`, kop)
+      ]);
+      if (r1.ok) { openingstijden = await r1.json(); toonOpeningstijden(); }
+      if (r2.ok) { sluitingen = await r2.json(); toonMeldingen(); }
+      const veld = document.querySelector('.reserve-form input[name="Datum"]');
+      if (veld && veld.value) checkDicht(veld);
+    } catch (e) { /* geen verbinding: de vaste tekst op de website blijft staan */ }
+  })();
+
+  // Controle bij het reserveren: gesloten = niet versturen; keuken dicht = waarschuwing
+  function checkDicht(veld){
+    const form = veld.form;
+    const zet = (id, tekst) => { const el = document.getElementById(id); if (el) { el.hidden = !tekst; el.textContent = tekst || ''; } };
+    zet('datumDicht', ''); zet('datumInfo', ''); zet('datumLetOp', '');
+    veld.setCustomValidity('');
+    if (!veld.value) return true;
+    const dt = dagTijden(veld.value);
+    if (!dt) return true;
+    if (!dt.bar) {
+      zet('datumDicht', `Op ${mooi(veld.value)} zijn we gesloten${dt.u?.reden ? ' (' + dt.u.reden + ')' : ''}. Kies een andere datum.`);
+      veld.setCustomValidity('Op deze dag zijn we gesloten.');
+      return false;
+    }
+    zet('datumInfo', `Open ${dt.bar.van}–${dt.bar.tot} · keuken ${dt.keuken.length ? kTekst(dt.keuken) : 'gesloten'}`);
+    const tijdstip = form?.querySelector('[name="Tijdstip"]')?.value || '';
+    const eten = (form?.querySelector('[name="Gelegenheid"]')?.value || '').toLowerCase().includes('eten');
+    if (eten && !dt.keuken.length) zet('datumLetOp', 'Let op: de keuken is die dag gesloten. Je kunt wel komen voor een drankje.');
+    else if (eten && tijdstip && !dt.keuken.some(b => tijdstip >= b.van && tijdstip < b.tot)) zet('datumLetOp', `Let op: de keuken is open van ${kTekst(dt.keuken)}.`);
+    else if (tijdstip && tijdstip < dt.bar.van && tijdstip > (dt.bar.tot < dt.bar.van ? dt.bar.tot : '00:00')) zet('datumLetOp', `Let op: we gaan die dag om ${dt.bar.van} open.`);
+    return true;
+  }
+
   // Formulier verzenden naar Supabase
   async function handleSubmit(e){
     e.preventDefault();
     const form = e.target;
+    if (form.dataset.soort === 'reservering') {
+      const veld = form.querySelector('input[name="Datum"]');
+      if (veld && !checkDicht(veld)) { veld.reportValidity(); return false; }
+    }
     const btn  = form.querySelector('button[type="submit"]');
     const orig = btn.textContent;
     const soort = form.dataset.soort;
