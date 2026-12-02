@@ -183,6 +183,12 @@ h2{font-family:'Bebas Neue',sans-serif;font-size:1.7rem;letter-spacing:0.05em;co
 .kaart .titel{color:var(--white);font-weight:400;}
 .kaart .klein{font-size:0.84rem;color:rgba(255,255,255,0.72);}
 .kaart .knoppen{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;}
+.gesprek{max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:6px 0 12px;padding:2px;}
+.bubbel{max-width:88%;padding:9px 12px;font-size:0.92rem;line-height:1.4;white-space:pre-wrap;word-wrap:break-word;}
+.bubbel.in{align-self:flex-start;background:#2a2a4a;border:1px solid rgba(245,185,66,0.45);}
+.bubbel.uit{align-self:flex-end;background:rgba(168,85,247,0.18);border:1px solid rgba(168,85,247,0.4);}
+.bubbel .wanneer{display:block;font-size:0.72rem;color:var(--cream-dim);margin-top:4px;}
+.ongelezen{color:var(--amber-glow);font-weight:400;}
 .kaart .knoppen .knop.x{flex:0 0 44px;}
 .kaart .knoppen .knop{flex:1;}
 .kaart a{color:var(--white);text-decoration:none;border-bottom:1px solid rgba(255,255,255,0.3);}
@@ -327,7 +333,7 @@ const S = {
   ik: null, beheer: false,
   tab: 'rooster',
   week: maandag(new Date()),
-  medewerkers: [], gegevens: {}, types: [], diensten: [], afwezig: [], reserveringen: [], correcties: [], beschikbaar: [], beschTab: 'beschikbaar', beschVoor: null, events: [], quiz: [], lijsten: [], taken: [], afgevinkt: [], takenDatum: null, lijstOpen: {}, takenTab: 'taken', producten: [], bestel: [], bestelZoek: '', sluitingen: [], openingstijden: [], beheerNotities: {},
+  medewerkers: [], gegevens: {}, types: [], diensten: [], afwezig: [], reserveringen: [], correcties: [], beschikbaar: [], beschTab: 'beschikbaar', beschVoor: null, events: [], quiz: [], lijsten: [], taken: [], afgevinkt: [], takenDatum: null, lijstOpen: {}, takenTab: 'taken', producten: [], bestel: [], bestelZoek: '', sluitingen: [], openingstijden: [], beheerNotities: {}, berichten: [],
   afwezigFilter: 'open', resFilter: 'vandaag', resTab: 'res', urenWeergave: 'week'
 };
 
@@ -446,6 +452,8 @@ async function laadAlles(){
   if (S.beheer) {
     const { data: bn } = await db.from('dienst_notities_beheer').select('*');
     S.beheerNotities = Object.fromEntries((bn || []).map(x => [x.dienst_id, x.tekst]));
+    const { data: gb } = await db.from('gast_berichten').select('*').order('aangemaakt');
+    S.berichten = gb || [];
   }
   teken();
 }
@@ -467,6 +475,7 @@ function luisterLive(){
     .on('postgres_changes', { event: '*', schema: 'public', table: 'sluitingen' }, herlaad)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'dienst_notities_beheer' }, herlaad)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'reserveringen' }, herlaad)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'gast_berichten' }, herlaad)
     .subscribe();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) laadAlles(); });
 }
@@ -503,7 +512,7 @@ function tekenBolletjes(){
     }
     zet('bolTaken', open + (S.beheer ? S.bestel.filter(x => x.status === 'gevraagd').length : 0));
   }
-  zet('bolRes', S.beheer ? S.reserveringen.filter(r => r.status === 'nieuw').length + S.quiz.filter(q => q.status === 'nieuw').length : 0);
+  zet('bolRes', S.beheer ? S.reserveringen.filter(r => r.status === 'nieuw').length + S.quiz.filter(q => q.status === 'nieuw').length + ongelezenRefs().length : 0);
   zet('bolAfwezig', S.beheer ? S.afwezig.filter(a => a.status === 'aangevraagd').length : (S.ik.rol !== 'eigenaar' && !ingevuld(S.ik.id) ? '!' : 0));
   zet('bolTeam', S.beheer ? contractMeldingen().length : 0);
 }
@@ -1741,6 +1750,13 @@ function tekenReserveringen(){
       <button class="${tab === 'res' ? 'actief' : ''}" onclick="resTab('res')">Tafels${S.beheer && nieuwRes ? ` (${nieuwRes})` : ''}</button>
       <button class="${tab === 'quiz' ? 'actief' : ''}" onclick="resTab('quiz')">Quiz-teams${S.beheer && nieuwQuiz ? ` (${nieuwQuiz})` : ''}</button>
     </div>`;
+  if (S.beheer) for (const [tb, id] of ongelezenRefs()) {
+    const r = resRij(tb, id); if (!r) continue;
+    const n = gesprekVan(tb, id).filter(x => x.richting === 'in' && !x.gelezen).length;
+    h += `<div class="kaart klikbaar" style="border-color:var(--amber-glow)" onclick="resReactie('${tb}','${id}')">
+      <div class="boven"><span class="titel">💬 ${esc(tb === 'quiz_inschrijvingen' ? 'Team ' + r.teamnaam : r.naam)} heeft gereageerd</span><span class="klein ongelezen">${n} nieuw</span></div>
+      <div class="klein">${tb === 'quiz_inschrijvingen' ? esc(r.evenement) : `${datumMooi(r.datum)} · ${tijd(r.tijdstip)}`} · tik om te lezen</div></div>`;
+  }
   const knoppen = (tabel, r) => {
     if (!S.beheer) return '';
     const k = [];
@@ -1748,7 +1764,9 @@ function tekenReserveringen(){
       k.push(`<button class="knop ok klein" onclick="resAfhandelen('${tabel}','${r.id}','bevestigd')">✓ Bevestigen</button>`);
       k.push(`<button class="knop nee klein" onclick="resAfhandelen('${tabel}','${r.id}','afgewezen')">Annuleren</button>`);
     }
-    if (r.status !== 'afgewezen' && r.status !== 'geannuleerd') k.push(`<button class="knop licht klein" onclick="resReactie('${tabel}','${r.id}')">✎ Bericht</button>`);
+    const gb = gesprekVan(tabel, r.id), nieuw = gb.filter(x => x.richting === 'in' && !x.gelezen).length;
+    if (gb.length || (r.status !== 'afgewezen' && r.status !== 'geannuleerd'))
+      k.push(`<button class="knop ${nieuw ? '' : 'licht '}klein" onclick="resReactie('${tabel}','${r.id}')">💬 ${nieuw ? `${nieuw} nieuw` : gb.length ? `Gesprek (${gb.length})` : 'Bericht'}</button>`);
     k.push(`<button class="knop licht klein x" onclick="resWeg('${tabel}','${r.id}')">✕</button>`);
     return `<div class="knoppen">${k.join('')}</div>`;
   };
@@ -1821,6 +1839,17 @@ async function stuurGastMail(bericht){
   } catch (e) { return false; }
 }
 const resRij = (tabel, id) => (tabel === 'quiz_inschrijvingen' ? S.quiz : S.reserveringen).find(x => x.id === id);
+const gesprekVan = (tabel, id) => S.berichten.filter(x => x.tabel === tabel && x.ref_id === id);
+function ongelezenRefs(){
+  const zien = new Set();
+  for (const x of S.berichten) if (x.richting === 'in' && !x.gelezen && resRij(x.tabel, x.ref_id)) zien.add(x.tabel + '|' + x.ref_id);
+  return [...zien].map(k => k.split('|'));
+}
+async function logBericht(tabel, id, onderwerp, tekst){
+  const { data } = await db.from('gast_berichten').insert({ tabel, ref_id: id, richting: 'uit', van: S.ik.voornaam, onderwerp, tekst, door: S.ik.id, gelezen: true }).select().single();
+  if (data) S.berichten.push(data);
+}
+const MAIL_SAMENVATTING = { 'bevestiging': '✓ Bevestigingsmail verstuurd', 'annulering': '✕ Annuleringsmail verstuurd (vol)', 'quiz-bevestiging': '✓ Bevestigingsmail verstuurd', 'quiz-annulering': '✕ Annuleringsmail verstuurd (vol)' };
 window.resAfhandelen = async (tabel, id, status) => {
   const r = resRij(tabel, id); if (!r) return;
   const quiz = tabel === 'quiz_inschrijvingen';
@@ -1831,25 +1860,40 @@ window.resAfhandelen = async (tabel, id, status) => {
   const soort = quiz ? (status === 'bevestigd' ? 'quiz-bevestiging' : 'quiz-annulering') : (status === 'bevestigd' ? 'bevestiging' : 'annulering');
   const gegevens = quiz ? { naam: r.contactpersoon, team: r.teamnaam, evenement: r.evenement }
                         : { naam: r.naam, datum: datumVoluit(r.datum), tijd: tijd(r.tijdstip), aantal: r.aantal };
-  const gelukt = await stuurGastMail({ soort, naar: r.email, gegevens });
+  const gelukt = await stuurGastMail({ soort, naar: r.email, gegevens, ref: { tabel, id } });
+  if (gelukt) await logBericht(tabel, id, soort, MAIL_SAMENVATTING[soort]);
   if (gelukt) toast(status === 'bevestigd' ? 'Bevestigd — mail verstuurd' : 'Geannuleerd — mail verstuurd');
   else alert(`De status is aangepast, maar de mail is NIET verstuurd.\n\nNeem zelf even contact op met ${r.email}.`);
   laadAlles();
 };
-window.resReactie = (tabel, id) => {
-  const r = resRij(tabel, id);
-  venster(`<h3>Bericht aan ${esc(tabel === 'quiz_inschrijvingen' ? r.contactpersoon : r.naam)}</h3>
-    <p class="klein" style="color:var(--cream-dim);margin-bottom:10px">Gaat naar ${esc(r.email)}. "Hoi ${esc(tabel === 'quiz_inschrijvingen' ? r.contactpersoon : r.naam)}," en de groet komen er vanzelf bij.</p>
-    <label class="veld"><span>Bericht</span><textarea id="rTekst" rows="6" placeholder="Bijv. We hebben een tafel bij het raam voor jullie gereserveerd."></textarea></label>
-    <div class="knoppen"><button class="knop" id="rKnop" onclick="resReactieStuur('${tabel}','${id}')">Versturen</button><button class="knop licht" onclick="sluitVenster()">Annuleren</button></div>`);
+window.resReactie = async (tabel, id) => {
+  const r = resRij(tabel, id); if (!r) return;
+  const wie = tabel === 'quiz_inschrijvingen' ? r.contactpersoon : r.naam;
+  const gb = gesprekVan(tabel, id);
+  const tijdstip = ts => { const d = new Date(ts); return `${d.getDate()} ${MAANDEN_VOL[d.getMonth()].slice(0,3)} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+  const draad = gb.map(x => `<div class="bubbel ${x.richting}">${esc(x.tekst)}<span class="wanneer">${x.richting === 'in' ? esc(wie) : esc(x.van || 'Rockville')} · ${tijdstip(x.aangemaakt)}</span></div>`).join('');
+  venster(`<h3>💬 ${esc(wie)}${tabel === 'quiz_inschrijvingen' ? ` · team ${esc(r.teamnaam)}` : ` · ${datumMooi(r.datum)} ${tijd(r.tijdstip)}`}</h3>
+    ${gb.length ? `<div class="gesprek" id="gDraad">${draad}</div>` : `<p class="klein" style="color:var(--cream-dim);margin:6px 0 10px">Nog geen berichten. Antwoordt de gast op een mail, dan zie je het hier.</p>`}
+    ${r.opmerkingen ? `<p class="klein" style="color:var(--amber-glow);font-style:italic;margin-bottom:10px">Opmerking bij reservering: ${esc(r.opmerkingen)}</p>` : ''}
+    <label class="veld"><span>Bericht aan ${esc(wie)}</span><textarea id="rTekst" rows="4" placeholder="Bijv. Geen probleem, we houden rekening met de notenallergie."></textarea></label>
+    <p class="klein" style="color:var(--cream-dim);margin:-4px 0 10px">Gaat naar ${esc(r.email)}. "Hoi ${esc(wie)}," en de groet komen er vanzelf bij.</p>
+    <div class="knoppen"><button class="knop" id="rKnop" onclick="resReactieStuur('${tabel}','${id}')">Versturen</button><button class="knop licht" onclick="sluitVenster()">Sluiten</button></div>`);
+  const dr = $('gDraad'); if (dr) dr.scrollTop = dr.scrollHeight;
+  const ongelezen = gb.filter(x => x.richting === 'in' && !x.gelezen).map(x => x.id);
+  if (ongelezen.length) {
+    for (const x of gb) if (ongelezen.includes(x.id)) x.gelezen = true;
+    await db.from('gast_berichten').update({ gelezen: true }).in('id', ongelezen);
+    tekenBolletjes();
+  }
 };
 window.resReactieStuur = async (tabel, id) => {
   const r = resRij(tabel, id), tekst = $('rTekst').value.trim();
   if (!tekst) return toast('Typ eerst een bericht.', true);
   $('rKnop').disabled = true;
-  const gelukt = await stuurGastMail({ soort: 'reactie', naar: r.email, gegevens: { naam: tabel === 'quiz_inschrijvingen' ? r.contactpersoon : r.naam }, eigenTekst: tekst });
+  const gelukt = await stuurGastMail({ soort: 'reactie', naar: r.email, gegevens: { naam: tabel === 'quiz_inschrijvingen' ? r.contactpersoon : r.naam }, eigenTekst: tekst, ref: { tabel, id } });
   if (!gelukt) { $('rKnop').disabled = false; return toast(`Versturen mislukt. Mail zelf naar ${r.email}.`, true); }
-  sluitVenster(); toast('Bericht verstuurd');
+  await logBericht(tabel, id, 'reactie', tekst);
+  sluitVenster(); toast('Bericht verstuurd'); teken();
 };
 window.resWeg = async (tabel, id) => {
   const r = resRij(tabel, id);

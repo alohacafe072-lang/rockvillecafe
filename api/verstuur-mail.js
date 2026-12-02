@@ -27,6 +27,15 @@ async function isBeheer(req) {
   }
 }
 
+// Antwoordadres per reservering, zodat het antwoord van de gast in de team-app komt.
+// Pas actief als in Vercel ANTWOORD_IN_APP = aan staat (eerst moet het ontvangstdomein werken).
+function antwoordAdres(ref) {
+  const id = String(ref?.id || '');
+  if (process.env.ANTWOORD_IN_APP !== 'aan' || !/^[0-9a-f-]{36}$/i.test(id)) return ANTWOORD;
+  const voorvoegsel = ref.tabel === 'quiz_inschrijvingen' ? 'quiz' : ref.tabel === 'reserveringen' ? 'res' : null;
+  return voorvoegsel ? `Rockville Café <${voorvoegsel}-${id.toLowerCase()}@antwoord.rockvillecafe.nl>` : ANTWOORD;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ fout: 'Alleen POST' });
@@ -37,7 +46,7 @@ export default async function handler(req, res) {
     return res.status(500).json({ fout: 'RESEND_API_KEY ontbreekt in Vercel' });
   }
 
-  const { soort, gegevens, eigenTekst } = req.body || {};
+  const { soort, gegevens, eigenTekst, ref } = req.body || {};
   let { naar } = req.body || {};
 
   if (!soort || !gegevens) {
@@ -273,7 +282,7 @@ rockvillecafe.nl`;
       body: JSON.stringify({
         from: AFZENDER,
         to: [naar],
-        reply_to: ANTWOORD,
+        reply_to: antwoordAdres(ref),
         subject: onderwerp,
         text: tekst
       })
