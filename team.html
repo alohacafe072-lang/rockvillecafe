@@ -400,6 +400,8 @@ async function start(){
   document.querySelectorAll('nav button').forEach(b => b.onclick = () => wisselTab(b.dataset.tab));
   await laadAlles();
   luisterLive();
+  if (location.hash === '#reserveringen') wisselTab('reserveringen');
+  pushControleren();
 }
 
 async function laadAlles(){
@@ -630,6 +632,7 @@ function tekenRooster(){
       </div></div>`;
   }
 
+  if (S.push === 'uit' || S.push === 'installeren') h += `<div class="melding paars">${pushUitleg()}</div>`;
   h += ruilBlokken();
 
   if (S.beheer) {
@@ -855,6 +858,57 @@ window.weekKopieren = async () => {
   laadAlles();
 };
 
+// ============ PUSHMELDINGEN ============
+const VAPID_PUBLIEK = 'BMBZoUU0htkT26zZcoa69Ib0s6mXhBqmu-WWx01uvkNJ_mFw820Gr2rW40pXvFp1iuwRuIE5QusEW9MWbtYCT9A';
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isGeinstalleerd = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function pushUitleg(){
+  if (S.push === 'installeren') return `<b>🔔 Meldingen krijgen?</b> Zet de app eerst op je beginscherm: tik in Safari op <b>Deel</b> (vierkantje met pijl) → <b>Zet op beginscherm</b>. Open de app daarna via het icoon.`;
+  if (S.push === 'geblokkeerd') return `<div class="klein" style="margin-top:6px">Meldingen zijn geblokkeerd. Zet ze aan via de instellingen van je telefoon (Meldingen → Rockville) en open de app opnieuw.</div>`;
+  if (S.push === 'kan_niet') return `<div class="klein" style="margin-top:6px">Deze browser ondersteunt geen meldingen.</div>`;
+  return `<b>🔔 Zet meldingen aan</b> — dan zie je ruilverzoeken en oproepen meteen, net als in WhatsApp.
+    <button class="knop ok klein vol" style="margin-top:8px" onclick="pushAanzetten()">Meldingen aanzetten</button>`;
+}
+async function pushControleren(){
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) S.push = isIOS && !isGeinstalleerd() ? 'installeren' : 'kan_niet';
+  else if (Notification.permission === 'denied') S.push = 'geblokkeerd';
+  else {
+    try {
+      const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, nee) => setTimeout(() => nee(new Error('sw')), 4000))]);
+      const ab = await reg.pushManager.getSubscription();
+      if (ab && Notification.permission === 'granted') { S.push = 'aan'; await pushOpslaan(ab); }
+      else S.push = 'uit';
+    } catch (e) { S.push = 'uit'; }
+  }
+  teken();
+}
+async function pushOpslaan(ab){
+  const j = ab.toJSON();
+  await db.from('push_abonnementen').upsert({ medewerker_id: S.ik.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, toestel: navigator.userAgent.slice(0, 150) }, { onConflict: 'endpoint' });
+}
+window.pushAanzetten = async () => {
+  try {
+    const toestemming = await Notification.requestPermission();
+    if (toestemming !== 'granted') { S.push = toestemming === 'denied' ? 'geblokkeerd' : 'uit'; teken(); return toast('Geen toestemming gekregen.', true); }
+    const reg = await navigator.serviceWorker.ready;
+    const sleutel = Uint8Array.from(atob(VAPID_PUBLIEK.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const ab = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: sleutel });
+    await pushOpslaan(ab);
+    S.push = 'aan'; teken(); toast('Meldingen staan aan 🔔');
+  } catch (e) { console.error(e); toast('Aanzetten lukte niet. Probeer het opnieuw.', true); }
+};
+async function meldPush(soort, id){
+  try {
+    const { data: { session } } = await db.auth.getSession();
+    const r = await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ soort, id }) });
+    return r.ok ? (await r.json()).verstuurd : null;
+  } catch (e) { return null; }
+}
+window.pushTest = async () => {
+  const n = await meldPush('test', S.ik.id);
+  toast(n ? 'Testmelding verstuurd — kijk op je scherm' : 'Er ging geen melding uit. Zet meldingen uit en weer aan.', !n);
+};
+
 // ============ DIENST RUILEN ============
 const actieveRuil = dienstId => S.ruil.find(x => x.dienst_id === dienstId && ['open','geaccepteerd'].includes(x.status));
 const ruilVoorMij = () => S.ruil.filter(x => x.status === 'open' && x.van !== S.ik.id && (x.naar === S.ik.id || (!x.naar && x.dienst.datum >= vandaag())));
@@ -964,8 +1018,9 @@ window.ruilVoorbeeld = dienstId => {
 };
 window.ruilAanbieden = async dienstId => {
   $('rKnop').disabled = true;
-  const { error } = await db.rpc('ruil_aanbieden', { p_dienst: dienstId, p_naar: $('rNaar').value || null, p_notitie: $('rNotitie').value });
+  const { data: ruilId, error } = await db.rpc('ruil_aanbieden', { p_dienst: dienstId, p_naar: $('rNaar').value || null, p_notitie: $('rNotitie').value });
   if (error) { $('rKnop').disabled = false; return toast(foutmelding(error), true); }
+  meldPush('ruil', ruilId);
   sluitVenster(); toast('Ruilverzoek verstuurd'); laadAlles();
 };
 window.ruilReageer = async (id, akkoord) => {
@@ -976,11 +1031,13 @@ window.ruilReageer = async (id, akkoord) => {
   }
   const { error } = await db.rpc('ruil_reageren', { p_ruil: id, p_akkoord: akkoord });
   if (error) return toast(foutmelding(error), true);
+  meldPush('ruil', id);
   toast(akkoord ? 'Doorgegeven — wacht nog op goedkeuring' : 'Doorgegeven'); laadAlles();
 };
 window.ruilBeoordeel = async (id, akkoord) => {
   const { error } = await db.rpc('ruil_beoordelen', { p_ruil: id, p_akkoord: akkoord });
   if (error) return toast(foutmelding(error), true);
+  meldPush('ruil', id);
   toast(akkoord ? 'Goedgekeurd — rooster aangepast' : 'Afgewezen'); laadAlles();
 };
 window.ruilIntrekken = async id => {
@@ -1138,6 +1195,7 @@ window.dienstOpslaan = async id => {
       : await db.from('dienst_notities_beheer').delete().eq('dienst_id', dienstId);
     if (r2.error) return toast(foutmelding(r2.error), true);
   }
+  if (aanvraag && dienstId) meldPush('oproep', dienstId);
   sluitVenster();
   toast(aanvraag ? 'Aanvraag verstuurd' : 'Opgeslagen');
   laadAlles();
@@ -2076,6 +2134,9 @@ function contractMeldingen(){
 
 function tekenTeam(){
   let h = `<h2>Team</h2>`;
+  h += S.push === 'aan'
+    ? `<div class="melding" style="margin-top:12px">🔔 Meldingen staan <b>aan</b> op dit toestel.<button class="knop licht klein vol" style="margin-top:8px" onclick="pushTest()">Stuur een testmelding</button></div>`
+    : S.push ? `<div class="melding paars" style="margin-top:12px">${pushUitleg()}</div>` : '';
   if (S.beheer) {
     h += contractMeldingen().map(x => `<div class="melding${x.rood ? ' rood' : ''}" style="margin-top:10px">${esc(x.t)}</div>`).join('');
     h += `<button class="knop vol" style="margin:14px 0 6px" onclick="medewerkerVenster(null)">+ Medewerker toevoegen</button>`;

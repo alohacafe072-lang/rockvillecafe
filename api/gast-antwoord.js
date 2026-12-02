@@ -15,6 +15,7 @@
 //   GAST_BERICHT_TOKEN      (geheime sleutel voor de database)
 
 import crypto from 'node:crypto';
+import { verstuurPush } from './_push.js';
 
 const SUPABASE_URL = 'https://rylguyuoydducktuvaas.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_AjgrF-O0K3uOz7F8XG84Iw_YJlc-gmd';
@@ -131,6 +132,7 @@ export default async function handler(req, res) {
 
   // Altijd een kopie naar onze eigen mailbox, zodat er nooit iets zoekraakt
   const inApp = uitkomst === 'ok';
+  if (inApp) { try { await verstuurPush('gast-ref', ref); } catch (e) { console.error('Push mislukt', e); } }
   await stuur(sleutel, {
     to: [EIGEN_ADRES],
     reply_to: van || undefined,
