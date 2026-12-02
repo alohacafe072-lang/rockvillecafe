@@ -587,8 +587,8 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
         <div class="form-group"><label>Naam *</label><input type="text" name="Naam" placeholder="Jouw naam" required></div>
         <div class="form-group"><label>Telefoonnummer *</label><input type="tel" name="Telefoonnummer" placeholder="+31 6..." required></div>
         <div class="form-group"><label>E-mailadres *</label><input type="email" name="email" placeholder="jouw@email.nl" required></div>
-        <div class="form-group"><label>Datum *</label><input type="date" name="Datum" required onchange="checkDicht(this)"><span id="datumDicht" class="datum-dicht" hidden></span><span id="datumInfo" class="datum-info" hidden></span><span id="datumLetOp" class="datum-let-op" hidden></span></div>
-        <div class="form-group"><label>Tijdstip *</label><input type="time" name="Tijdstip" required onchange="checkDicht(this.form.querySelector('[name=Datum]'))"></div>
+        <div class="form-group"><label>Datum *</label><input type="date" name="Datum" required oninput="checkDicht(this)" onchange="checkDicht(this)"><span id="datumDicht" class="datum-dicht" hidden></span><span id="datumInfo" class="datum-info" hidden></span><span id="datumLetOp" class="datum-let-op" hidden></span></div>
+        <div class="form-group"><label>Tijdstip *</label><input type="time" name="Tijdstip" required oninput="checkDicht(this.form.querySelector('[name=Datum]'))" onchange="checkDicht(this.form.querySelector('[name=Datum]'))"></div>
         <div class="form-group"><label>Aantal personen *</label><input type="number" name="Aantal personen" min="1" max="40" placeholder="Bijv. 4" required oninput="checkGroep(this)"><span id="groepHint" style="display:none;font-size:0.8rem;color:var(--amber-glow);font-style:italic;margin-top:4px;">Grote groep — zet even bij opmerkingen of jullie willen eten.</span></div>
         <div class="form-group"><label>Waar hebben jullie zin in?</label><select name="Gelegenheid" onchange="checkDicht(this.form.querySelector('[name=Datum]'))">
           <option value="">Selecteer...</option>
@@ -857,6 +857,11 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
     blok.hidden = false;
   }
 
+  (function datumGrenzen(){
+    const v = document.querySelector('.reserve-form input[name="Datum"]');
+    if (v) { v.min = ymdNu(0); v.max = ymdNu(365); }
+  })();
+
   (async function laadTijden(){
     try {
       const kop = { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } };
@@ -926,7 +931,14 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
     const zet = (id, tekst) => { const el = document.getElementById(id); if (el) { el.hidden = !tekst; el.textContent = tekst || ''; } };
     zet('datumDicht', ''); zet('datumInfo', ''); zet('datumLetOp', '');
     veld.setCustomValidity('');
+    const tijdVeld = form?.querySelector('[name="Tijdstip"]');
+    tijdVeld?.setCustomValidity('');
     if (!veld.value) return true;
+    // Datum moet tussen vandaag en een jaar vooruit liggen
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(veld.value) || veld.value < ymdNu(0) || veld.value > ymdNu(365)) {
+      const t = veld.value < ymdNu(0) ? 'Deze datum is al geweest. Kies een datum vanaf vandaag.' : 'Kies een datum binnen een jaar vanaf nu.';
+      zet('datumDicht', t); veld.setCustomValidity(t); return false;
+    }
     const dt = dagTijden(veld.value);
     if (!dt) return true;
     if (!dt.bar) {
@@ -939,7 +951,14 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
     const eten = (form?.querySelector('[name="Gelegenheid"]')?.value || '').toLowerCase().includes('eten');
     if (eten && !dt.keuken.length) zet('datumLetOp', 'Let op: de keuken is die dag gesloten. Je kunt wel komen voor een drankje.');
     else if (eten && tijdstip && !dt.keuken.some(b => tijdstip >= b.van && tijdstip < b.tot)) zet('datumLetOp', `Let op: de keuken is open van ${kTekst(dt.keuken)}.`);
-    else if (tijdstip && tijdstip < dt.bar.van && tijdstip > (dt.bar.tot < dt.bar.van ? dt.bar.tot : '00:00')) zet('datumLetOp', `Let op: we gaan die dag om ${dt.bar.van} open.`);
+    // Tijdstip moet binnen de openingstijden van die dag vallen (tot middernacht als we later sluiten)
+    if (tijdstip) {
+      const tot = dt.bar.tot > dt.bar.van ? dt.bar.tot : '24:00';
+      if (tijdstip < dt.bar.van || tijdstip >= tot) {
+        const t = tijdstip < dt.bar.van ? `We gaan op ${mooi(veld.value)} pas om ${dt.bar.van} open. Kies een tijd vanaf ${dt.bar.van}.` : `Op ${mooi(veld.value)} kun je reserveren tot ${dt.bar.tot}.`;
+        zet('datumLetOp', ''); zet('datumDicht', t); tijdVeld?.setCustomValidity(t); return false;
+      }
+    }
     return true;
   }
 
@@ -949,7 +968,7 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
     const form = e.target;
     if (form.dataset.soort === 'reservering') {
       const veld = form.querySelector('input[name="Datum"]');
-      if (veld && !checkDicht(veld)) { veld.reportValidity(); return false; }
+      if (veld && !checkDicht(veld)) { (veld.validationMessage ? veld : form.querySelector('[name="Tijdstip"]')).reportValidity(); return false; }
     }
     const btn  = form.querySelector('button[type="submit"]');
     const orig = btn.textContent;
@@ -1013,6 +1032,7 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
       btn.style.background = '#1a5c1a';
       btn.style.clipPath = 'none';
       form.reset();
+      ['datumDicht','datumInfo','datumLetOp'].forEach(id => { const el = document.getElementById(id); if (el) { el.hidden = true; el.textContent = ''; } });
       setTimeout(()=>{
         btn.textContent = orig;
         btn.style.background = '';
