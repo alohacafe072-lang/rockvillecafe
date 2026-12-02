@@ -9,7 +9,8 @@
 // 4. Er gaat ook altijd een kopie naar reservations@, zodat er nooit iets zoekraakt.
 //
 // Benodigde instellingen in Vercel (Environment Variables):
-//   RESEND_API_KEY          (bestaat al; moet "Full access" hebben om mails op te halen)
+//   RESEND_API_KEY          (bestaat al; voor het versturen van de kopie)
+//   RESEND_LEES_KEY         (Resend-sleutel met "Full access", nodig om de tekst van binnengekomen mails op te halen)
 //   RESEND_WEBHOOK_SECRET   (uit Resend → Webhooks, begint met whsec_)
 //   GAST_BERICHT_TOKEN      (geheime sleutel voor de database)
 
@@ -96,7 +97,7 @@ export default async function handler(req, res) {
   let mail = {};
   try {
     const r = await fetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(d.email_id)}`, {
-      headers: { 'Authorization': `Bearer ${sleutel}` }
+      headers: { 'Authorization': `Bearer ${process.env.RESEND_LEES_KEY || sleutel}` }
     });
     if (r.ok) mail = await r.json();
     else console.error('Ophalen mislukt', r.status, await r.text());
@@ -105,7 +106,7 @@ export default async function handler(req, res) {
   const van = mail.from || d.from || '';
   const onderwerp = mail.subject || d.subject || '';
   const volledig = mail.text || htmlNaarTekst(mail.html) || '';
-  const tekst = alleenNieuweTekst(volledig);
+  const tekst = alleenNieuweTekst(volledig) || '(De tekst kon niet worden opgehaald — kijk in de mailbox reservations@.)';
 
   // Bij welke reservering hoort dit? res-<id>@ of quiz-<id>@
   const adressen = [...(d.to || []), ...(d.received_for || []), ...(mail.to || [])].map(a => String(a).toLowerCase());
