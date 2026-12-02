@@ -1792,7 +1792,7 @@ function tekenAfwezig(){
     if (magWeg) knoppen.push(`<button class="knop licht klein" onclick="afwezigWeg('${a.id}')">Verwijderen</button>`);
     return `<div class="kaart">
       <div class="boven"><span class="titel">${metNaam ? esc(naam(a.medewerker_id)) + ' — ' : ''}${SOORT[a.soort]}</span><span class="klein">${a.dagdeel !== 'hele_dag' ? DAGDEEL[a.dagdeel] : ''}</span></div>
-      <div class="klein">${periode}${st}${a.notitie ? ' · ' + esc(a.notitie) : ''}</div>
+      <div class="klein">${periode}${st}${a.notitie && (a.soort !== 'ziek' || S.beheer || a.medewerker_id === S.ik.id) ? ' · ' + (a.soort === 'ziek' ? 'Overdracht: ' : '') + esc(a.notitie) : ''}</div>
       ${knoppen.length ? `<div class="knoppen">${knoppen.join('')}</div>` : ''}
     </div>`;
   };
@@ -1902,7 +1902,8 @@ window.afwezigVenster = soort => {
     ${soort === 'niet_beschikbaar' ? `<label class="veld"><span>Wanneer</span><select id="aDeel"><option value="hele_dag">Hele dag</option><option value="dag">Alleen overdag</option><option value="avond">Alleen ’s avonds</option></select></label>` : ''}
     ${soort !== 'ziek'
       ? `<label class="veld"><span>Toelichting (optioneel)</span><input type="text" id="aNotitie" placeholder="${soort === 'vakantie' ? 'Bijv. Spanje' : 'Bijv. tentamen'}"></label>`
-      : `<div class="melding paars">Je hoeft niet te zeggen wat je hebt. Beterschap! Meld je beter in de app als je weer kunt werken.</div>`}
+      : `<label class="veld"><span>Overdracht (optioneel)</span><input type="text" id="aNotitie" maxlength="200" placeholder="Bijv. bestelling Sligro staat nog open, sleutel ligt bij Jelle"></label>
+         <div class="melding paars">Alleen werkzaken die iemand moet overnemen. Schrijf hier <b>niets over je ziekte</b>: dat hoeven en mogen wij niet vastleggen. Beterschap! Meld je beter in de app als je weer kunt werken.</div>`}
     ${soort === 'vakantie' && !S.beheer ? `<div class="melding">Je aanvraag gaat ter goedkeuring naar ${esc(S.medewerkers.find(m => m.rol === 'manager')?.voornaam || 'de manager')}.</div>` : ''}
     <div class="knoppen">
       <button class="knop" onclick="afwezigOpslaan('${soort}')">${soort === 'vakantie' && !S.beheer ? 'Aanvragen' : 'Doorgeven'}</button>
@@ -1916,7 +1917,7 @@ window.afwezigOpslaan = async soort => {
     medewerker_id: S.beheer ? $('aWie').value : S.ik.id,
     soort, van: $('aVan').value, tot: $('aTot').value,
     dagdeel: $('aDeel')?.value || 'hele_dag',
-    notitie: soort === 'ziek' ? null : ($('aNotitie')?.value.trim() || null)
+    notitie: $('aNotitie')?.value.trim() || null
   };
   if (!rij.van || !rij.tot || rij.tot < rij.van) return toast('Controleer de datums.', true);
   const { data: nieuw, error } = await db.from('afwezigheid').insert(rij).select('id').single();
