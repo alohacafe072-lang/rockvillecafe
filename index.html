@@ -154,6 +154,23 @@ section { padding:100px 40px; max-width:1200px; margin:0 auto; }
 
 /* AGENDA */
 #agenda-section { padding-top:100px; }
+.reserveer-wrap { text-align:center; margin-top:34px; }
+.reserveer-knop { display:inline-block; background:var(--purple); color:var(--white); font-family:'Oswald',sans-serif; font-weight:400; font-size:0.95rem; letter-spacing:0.2em; text-transform:uppercase; text-decoration:none; padding:16px 38px; clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%); transition:background 0.2s; }
+.reserveer-knop:hover { background:var(--purple-light); }
+.komende { max-width:820px; margin:0 auto 46px; }
+.komende h3 { font-family:'Oswald',sans-serif; font-weight:400; font-size:0.8rem; letter-spacing:0.3em; text-transform:uppercase; color:var(--purple-glow); text-align:center; margin-bottom:14px; }
+.komend { display:flex; gap:18px; align-items:center; background:var(--dark); border:1px solid rgba(107,33,214,0.2); padding:14px 18px; margin-bottom:4px; }
+.komend-datum { flex:none; width:58px; text-align:center; border-right:1px solid rgba(107,33,214,0.3); padding-right:14px; }
+.komend-datum .d { display:block; font-family:'Bebas Neue',sans-serif; font-size:2rem; line-height:1; color:var(--amber-glow); }
+.komend-datum .m { display:block; font-family:'Oswald',sans-serif; font-size:0.7rem; letter-spacing:0.15em; text-transform:uppercase; color:var(--cream-dim); }
+.komend-info { flex:1; min-width:0; }
+.komend-naam { font-family:'Bebas Neue',sans-serif; font-size:1.45rem; letter-spacing:0.03em; color:var(--white); line-height:1.1; }
+.komend-meta { font-family:'Oswald',sans-serif; font-weight:300; font-size:0.78rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--purple-glow); }
+.komend-oms { font-size:0.88rem; color:var(--cream-dim); margin-top:3px; }
+.komend-knop { flex:none; font-family:'Oswald',sans-serif; font-size:0.72rem; letter-spacing:0.15em; text-transform:uppercase; color:var(--white); background:transparent; border:1px solid var(--purple); padding:9px 14px; cursor:pointer; }
+.komend-knop:hover { background:var(--purple); }
+.vaste-kop { font-family:'Oswald',sans-serif; font-weight:400; font-size:0.8rem; letter-spacing:0.3em; text-transform:uppercase; color:var(--purple-glow); text-align:center; margin-bottom:14px; }
+@media (max-width:600px) { .komend { flex-wrap:wrap; gap:12px; } .komend-knop { width:100%; } }
 .events-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:2px; margin-bottom:48px; }
 .event-card { background:var(--dark); border:1px solid rgba(107,33,214,0.1); padding:32px 28px; position:relative; overflow:hidden; transition:all 0.3s; display:flex; flex-direction:column; text-align:center; }
 .event-card::after { content:''; position:absolute; bottom:0; left:0; right:0; height:2px; background:var(--purple-glow); transform:scaleX(0); transition:transform 0.3s; }
@@ -437,7 +454,6 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
     <p>Welkom bij Rockville Café, het alternatieve rock-café aan het historische Verdronkenoord in Alkmaar. Rockville is geen doorsnee café — het is een plek die leeft. Een plek waar je binnenloopt voor een goed gesprek aan de bar, maar blijft hangen vanwege de gezellige vibe en een soundtrack die je nergens anders hoort.</p>
     <p>Onze bar is gevuld met zorgvuldig geselecteerde speciaalbieren en creatieve cocktails — de perfecte match met onze menukaart. Die bestaat uit sappige Angus-burgers, wings en luxe <em>'Haute Friture'</em> bar snacks om te delen.</p>
     <p>Wat Rockville echt uniek maakt, is onze bomvolle agenda. Van fanatieke pooltoernooien en breinbrekende pub & muziekquizzen tot meezingen tijdens onze tweewekelijkse karaoke en genieten van rauwe livemuziek — er is altijd een reden om langs te komen. Pak een keu, kies een bordspel, of claim je plekje op ons terras op de brug. Rockville wacht.</p>
-    <a href="#agenda-section" class="agenda-btn">📅 Bekijk onze agenda</a>
   </div>
 </section>
 
@@ -453,6 +469,7 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
     <a class="kaart-knop" href="rockville-cocktailkaart.pdf" target="_blank" rel="noopener"><span class="kaart-ic">🍹</span><span class="kaart-nm">Cocktailkaart</span><span class="kaart-sub">Cocktails, rocktails &amp; spritz</span></a>
     <a class="kaart-knop" href="rockville-rockcity-op-de-tap.pdf" target="_blank" rel="noopener"><span class="kaart-ic">🎸</span><span class="kaart-nm">Rock City op de tap</span><span class="kaart-sub">Onze bieren van de tap</span></a>
   </div>
+  <div class="reserveer-wrap"><a href="#reserveren-section" class="reserveer-knop">🍽️ &nbsp;Reserveer een tafel</a></div>
 </section>
 
 <div class="section-divider"></div>
@@ -476,8 +493,10 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
 
 <!-- AGENDA -->
 <section id="agenda-section">
-  <p class="section-label">Vaste events</p>
+  <p class="section-label">Events</p>
   <h2 class="section-title">Agenda</h2>
+  <div id="komendeEvents" class="komende" hidden></div>
+  <p class="vaste-kop">Vaste events</p>
   <div class="events-grid">
     <div class="event-card">
       <span class="event-icon">🧠🎵</span>
@@ -847,10 +866,59 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
       ]);
       if (r1.ok) { openingstijden = await r1.json(); toonOpeningstijden(); }
       if (r2.ok) { sluitingen = await r2.json(); toonMeldingen(); }
+      laadEvents(kop);
       const veld = document.querySelector('.reserve-form input[name="Datum"]');
       if (veld && veld.value) checkDicht(veld);
     } catch (e) { /* geen verbinding: de vaste tekst op de website blijft staan */ }
   })();
+
+  // ---- Agenda: events uit de team-app ----
+  const EV_IC = { quiz:'🧠', live:'🎸', besloten:'🔒', overig:'⭐' };
+  const DAGKORT_L = ['Zo','Ma','Di','Wo','Do','Vr','Za'];
+  const MAAND_K = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+  async function laadEvents(kop){
+    const vandaag = ymdNu(0);
+    // Verlopen quizdata altijd uit het formulier halen
+    const sel = document.querySelector('#signup-form select[name="Evenement"]');
+    if (sel) [...sel.querySelectorAll('option[data-datum]')].forEach(o => { if (o.dataset.datum < vandaag) o.remove(); });
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/events?select=id,titel,datum,begintijd,eindtijd,soort,omschrijving&order=datum,begintijd`, kop);
+      if (!r.ok) return;
+      const events = await r.json();
+      const tijdTxt = e => e.begintijd ? hm(e.begintijd) + (e.eindtijd ? '–' + hm(e.eindtijd) : '') : '';
+      // Komende events (8 weken)
+      const grens = ymdNu(56);
+      const komend = events.filter(e => e.datum <= grens).slice(0, 10);
+      const blok = document.getElementById('komendeEvents');
+      if (blok && komend.length) {
+        blok.innerHTML = '<h3>Binnenkort</h3>' + komend.map(e => {
+          const [y,m,d] = e.datum.split('-').map(Number); const dt = new Date(y, m-1, d);
+          const knop = e.soort === 'quiz' ? `<button class="komend-knop" onclick="quizKies('${e.id}')">✍️ Inschrijven</button>` : '';
+          return `<div class="komend"><div class="komend-datum"><span class="d">${d}</span><span class="m">${DAGKORT_L[dt.getDay()]} ${MAAND_K[m-1]}</span></div>
+            <div class="komend-info"><div class="komend-naam">${EV_IC[e.soort] || '⭐'} ${esc(e.titel)}</div><div class="komend-meta">${tijdTxt(e)}</div>${e.omschrijving ? `<div class="komend-oms">${esc(e.omschrijving)}</div>` : ''}</div>${knop}</div>`;
+        }).join('');
+        blok.hidden = false;
+      }
+      // Quizdata uit de app in het inschrijfformulier (zelfde notatie als voorheen)
+      const quizzen = events.filter(e => e.soort === 'quiz');
+      if (sel && quizzen.length) {
+        [...sel.querySelectorAll('option[data-datum]')].forEach(o => o.remove());
+        for (const e of quizzen) {
+          const [y,m,d] = e.datum.split('-').map(Number); const dt = new Date(y, m-1, d);
+          const o = document.createElement('option');
+          o.dataset.datum = e.datum; o.dataset.id = e.id;
+          o.textContent = `${DAGKORT_L[dt.getDay()]} ${d} ${MAAND_K[m-1]}${e.begintijd ? ' ' + hm(e.begintijd) : ''} · ${e.titel}`;
+          sel.appendChild(o);
+        }
+      }
+    } catch (e) { /* agenda blijft de vaste tekst tonen */ }
+  }
+  function quizKies(id){
+    const sel = document.querySelector('#signup-form select[name="Evenement"]');
+    const o = sel && sel.querySelector(`option[data-id="${id}"]`);
+    if (o) sel.value = o.value;
+    document.getElementById('signup-form').scrollIntoView({ behavior:'smooth', block:'center' });
+  }
 
   // Controle bij het reserveren: gesloten = niet versturen; keuken dicht = waarschuwing
   function checkDicht(veld){

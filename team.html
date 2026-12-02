@@ -708,7 +708,7 @@ function tekenRooster(){
       ].filter(Boolean).join(' · ');
       h += `<div class="event${S.beheer ? ' klikbaar' : ''}" ${S.beheer ? `onclick="eventVenster('${e.id}')"` : ''}>
         <span class="ic">${EVENT_SOORT[e.soort].ic}</span>
-        <div class="tt">${esc(e.titel)}${info ? `<small>${info}</small>` : ''}${e.notitie_personeel ? `<i>${esc(e.notitie_personeel)}</i>` : ''}</div>
+        <div class="tt">${esc(e.titel)}${S.beheer && e.op_website ? ' <span class="etiket open">website</span>' : ''}${info ? `<small>${info}</small>` : ''}${e.notitie_personeel ? `<i>${esc(e.notitie_personeel)}</i>` : ''}</div>
       </div>`;
     }
     if (!diensten.length) h += `<div class="leeg" style="padding:4px 2px">Nog niemand ingepland.</div>`;
@@ -1379,20 +1379,28 @@ window.eventVenster = (id, datum) => {
       <label class="veld"><span>Eindigt (optioneel)</span><input type="time" id="eEind" value="${tijd(e?.eindtijd)}"></label>
     </div>
     <label class="veld"><span>Verwacht aantal gasten</span><input type="number" min="0" id="eGasten" value="${e?.verwacht_gasten ?? ''}"></label>
-    <label class="veld"><span>Notitie voor het personeel</span><input id="eNotitie" value="${esc(e?.notitie_personeel)}" placeholder="Bijv. tafels in quizopstelling, extra man achter de bar"></label>
+    <label class="veld"><span>Notitie voor het personeel (intern)</span><input id="eNotitie" value="${esc(e?.notitie_personeel)}" placeholder="Bijv. tafels in quizopstelling, extra man achter de bar"></label>
+    <label class="vink"><input type="checkbox" id="eWeb" ${e ? (e.op_website ? 'checked' : '') : 'checked'}> <span>Op de website zetten (agenda, en bij een quiz ook het inschrijfformulier)</span></label>
+    <label class="veld" id="eOmsVeld"><span>Tekst voor gasten op de website (optioneel)</span><input id="eOms" value="${esc(e?.omschrijving)}" placeholder="Bijv. Teams van max. 5 personen. Inschrijven via de website."></label>
     <div class="knoppen">
       <button class="knop" onclick="eventOpslaan('${id || ''}')">Opslaan</button>
       <button class="knop licht" onclick="sluitVenster()">Annuleren</button>
     </div>
     ${e ? `<button class="knop nee vol" style="margin-top:8px" onclick="eventWeg('${id}')">Event verwijderen</button>` : ''}`);
 };
+document.addEventListener('change', ev => {
+  if (ev.target && ev.target.id === 'eSoort' && $('eWeb')) $('eWeb').checked = ev.target.value !== 'besloten';
+  if (ev.target && ev.target.id === 'eWeb' && $('eOmsVeld')) $('eOmsVeld').classList.toggle('verborgen', !ev.target.checked);
+});
 window.eventOpslaan = async id => {
   const leeg = v => v === '' ? null : v;
   const rij = {
     titel: $('eTitel').value.trim(), soort: $('eSoort').value, datum: $('eDatum').value,
     begintijd: leeg($('eBegin').value), eindtijd: leeg($('eEind').value),
     verwacht_gasten: leeg($('eGasten').value) === null ? null : parseInt($('eGasten').value),
-    notitie_personeel: leeg($('eNotitie').value.trim())
+    notitie_personeel: leeg($('eNotitie').value.trim()),
+    op_website: $('eWeb').checked,
+    omschrijving: leeg($('eOms').value.trim())
   };
   if (!rij.titel || !rij.datum) return toast('Vul een titel en datum in.', true);
   const { error } = id ? await db.from('events').update(rij).eq('id', id) : await db.from('events').insert(rij);
