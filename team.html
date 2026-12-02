@@ -832,7 +832,9 @@ function checkDienst(bestaand){
   const w = [];
   let isAanvraag = false;
   if (wie && datum) {
-    const m = mw(wie), g = S.gegevens[wie];
+    const m = mw(wie);
+    // De eigenaar valt buiten de contractregels (geen oproep, geen urenlimiet)
+    const g = m?.rol === 'eigenaar' ? null : S.gegevens[wie];
     const afw = afwezigOp(wie, datum, begin);
     if (afw) w.push({ rood: true, t: `${m.voornaam} is ${SOORT[afw.soort].toLowerCase()}${afw.dagdeel !== 'hele_dag' ? ' (' + DAGDEEL[afw.dagdeel] + ')' : ''} op deze dag.` });
     if (dagTijden(datum).gesloten) w.push({ rood: true, t: `Let op: op deze dag zijn jullie gesloten${S.sluitingen.find(x => x.datum === datum)?.reden ? ' (' + esc(S.sluitingen.find(x => x.datum === datum).reden) + ')' : ''}.` });
@@ -910,7 +912,7 @@ window.dienstOpslaan = async id => {
 window.dienstVerwijderen = async id => {
   const d = S.diensten.find(x => x.id === id);
   const g = d?.medewerker_id ? S.gegevens[d.medewerker_id] : null;
-  const binnen4 = g?.contract_type === 'oproep' && d.status === 'ingepland' && binnen24(d.datum, tijd(d.begintijd));
+  const binnen4 = g?.contract_type === 'oproep' && mw(d.medewerker_id)?.rol !== 'eigenaar' && d.status === 'ingepland' && binnen24(d.datum, tijd(d.begintijd));
   if (!binnen4) {
     if (!confirm('Deze dienst verwijderen?')) return;
     return dienstWeg(id);
@@ -1714,7 +1716,7 @@ function tekenTeam(){
   const kaart = m => {
     const g = S.gegevens[m.id];
     const jarig = m.verjaardag_dag ? `🎂 ${m.verjaardag_dag} ${MAANDEN[m.verjaardag_maand - 1]}` : '';
-    const contract = S.beheer && g ? `${CONTRACT[g.contract_type]}${g.uren_max != null ? (g.contract_type === 'vast' ? ` · ${urenTekst(g.uren_max)} u` : ` · ${urenTekst(g.uren_min)}–${urenTekst(g.uren_max)} u`) : ''}` : '';
+    const contract = S.beheer && g && m.rol !== 'eigenaar' ? `${CONTRACT[g.contract_type]}${g.uren_max != null ? (g.contract_type === 'vast' ? ` · ${urenTekst(g.uren_max)} u` : ` · ${urenTekst(g.uren_min)}–${urenTekst(g.uren_max)} u`) : ''}` : '';
     const status = S.beheer ? (m.user_id ? '<span class="kleur-groen">✓ ingelogd</span>' : m.email ? '<span class="kleur-oranje">nog niet ingelogd</span>' : '<span class="kleur-rood">geen e-mail</span>') : '';
     return `<div class="kaart${S.beheer ? ' klikbaar' : ''}" ${S.beheer ? `onclick="medewerkerVenster('${m.id}')"` : ''}>
       <div class="boven"><span class="titel">${esc(volleNaam(m))}${m.rol !== 'medewerker' ? ` <small class="kleur-grijs">· ${ROL[m.rol]}</small>` : ''}</span><span class="klein">${jarig}</span></div>
