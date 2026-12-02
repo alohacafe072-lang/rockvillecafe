@@ -1768,7 +1768,7 @@ window.medewerkerVenster = id => {
       <button class="knop" onclick="medewerkerOpslaan('${id || ''}')">Opslaan</button>
       <button class="knop licht" onclick="sluitVenster()">Annuleren</button>
     </div>
-    ${m && m.email ? `<p style="font-size:0.84rem;color:var(--cream-dim);margin-top:12px">Inloggen: ${esc(m.voornaam)} gaat naar <b>rockvillecafe.nl/team.html</b> en vult ${esc(m.email)} in.</p>` : ''}
+    ${m ? uitnodigBlok(m) : ''}
   `);
   const zetUren = () => {
     const t = $('gType').value;
@@ -1778,6 +1778,35 @@ window.medewerkerVenster = id => {
   };
   $('gType').onchange = zetUren; zetUren();
 };
+
+// ---------- Uitnodigen via WhatsApp of mail ----------
+const APP_URL = 'https://www.rockvillecafe.nl/team.html';
+function waNummer(tel){
+  let n = String(tel || '').replace(/[^0-9+]/g, '');
+  if (n.startsWith('+')) n = n.slice(1);
+  else if (n.startsWith('00')) n = n.slice(2);
+  else if (n.startsWith('0')) n = '31' + n.slice(1);
+  return n.length >= 10 ? n : '';
+}
+function uitnodigTekst(m){
+  return `Hoi ${m.voornaam}! Vanaf nu staan het rooster, je uren en de takenlijsten van Rockville in onze eigen app.\n\n` +
+    `1. Open ${APP_URL} op je telefoon\n` +
+    `2. Zet hem op je beginscherm (iPhone: deelknop > "Zet op beginscherm", Android: menu > "App installeren")\n` +
+    `3. Open de app via het nieuwe icoon en log in met ${m.email}. Je krijgt een code per mail (kijk ook in je spam).\n\n` +
+    `Vul meteen je beschikbaarheid in onder Beschikbaar. Groetjes, ${S.ik.voornaam}`;
+}
+function uitnodigBlok(m){
+  if (m.id === S.ik.id) return '';
+  if (!m.email) return `<div class="melding" style="margin-top:12px">Vul eerst een <b>e-mailadres</b> in en sla op. Daarmee logt ${esc(m.voornaam)} in; daarna kun je een uitnodiging sturen.</div>`;
+  const wa = waNummer(m.telefoon);
+  const tekst = encodeURIComponent(uitnodigTekst(m));
+  return `<div class="sub-kop">${m.user_id ? 'Al ingelogd ✓ — opnieuw uitleg sturen?' : 'Uitnodigen'}</div>
+    <div class="knoppen" style="margin-top:0">
+      ${wa ? `<a class="knop ok" style="text-decoration:none" href="https://wa.me/${wa}?text=${tekst}" target="_blank" rel="noopener">Via WhatsApp</a>` : ''}
+      <a class="knop licht" style="text-decoration:none" href="mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('De Rockville team-app')}&body=${tekst}">Via e-mail</a>
+    </div>
+    ${wa ? '' : `<p class="klein" style="color:var(--cream-dim);font-size:0.8rem;margin-top:6px">Vul een telefoonnummer in voor de WhatsApp-knop.</p>`}`;
+}
 
 window.medewerkerOpslaan = async id => {
   const leeg = v => (v === '' || v == null) ? null : v;
