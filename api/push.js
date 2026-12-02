@@ -3,7 +3,7 @@
 // dus de app kan geen eigen teksten of ontvangers opgeven.
 import { verstuurPush, SUPABASE_URL, SUPABASE_KEY } from './_push.js';
 
-const SOORTEN = ['ruil', 'oproep', 'test'];
+const SOORTEN = ['ruil', 'oproep', 'afwezig', 'test'];
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ fout: 'Alleen POST' });

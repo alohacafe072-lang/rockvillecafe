@@ -1919,8 +1919,9 @@ window.afwezigOpslaan = async soort => {
     notitie: soort === 'ziek' ? null : ($('aNotitie')?.value.trim() || null)
   };
   if (!rij.van || !rij.tot || rij.tot < rij.van) return toast('Controleer de datums.', true);
-  const { error } = await db.from('afwezigheid').insert(rij);
+  const { data: nieuw, error } = await db.from('afwezigheid').insert(rij).select('id').single();
   if (error) return toast(foutmelding(error), true);
+  if (nieuw?.id && soort !== 'niet_beschikbaar') meldPush('afwezig', nieuw.id);
   sluitVenster();
   // Diensten die hierdoor botsen melden
   const botst = S.diensten.filter(d => d.medewerker_id === rij.medewerker_id && d.status !== 'geweigerd' && d.datum >= rij.van && d.datum <= rij.tot);
@@ -1931,6 +1932,7 @@ window.afwezigOpslaan = async soort => {
 window.vakantie = async (id, status) => {
   const { error } = await db.from('afwezigheid').update({ status }).eq('id', id);
   if (error) return toast(foutmelding(error), true);
+  meldPush('afwezig', id);
   toast(status === 'goedgekeurd' ? 'Goedgekeurd' : 'Afgewezen'); laadAlles();
 };
 window.beterMelden = async id => {
