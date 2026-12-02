@@ -323,7 +323,7 @@ const S = {
   ik: null, beheer: false,
   tab: 'rooster',
   week: maandag(new Date()),
-  medewerkers: [], gegevens: {}, types: [], diensten: [], afwezig: [], reserveringen: [], correcties: [], beschikbaar: [], beschTab: 'beschikbaar', beschVoor: null, events: [], quiz: [], lijsten: [], taken: [], afgevinkt: [], takenDatum: null, lijstOpen: {}, takenTab: 'taken', producten: [], bestel: [], bestelZoek: '', sluitingen: [], openingstijden: [],
+  medewerkers: [], gegevens: {}, types: [], diensten: [], afwezig: [], reserveringen: [], correcties: [], beschikbaar: [], beschTab: 'beschikbaar', beschVoor: null, events: [], quiz: [], lijsten: [], taken: [], afgevinkt: [], takenDatum: null, lijstOpen: {}, takenTab: 'taken', producten: [], bestel: [], bestelZoek: '', sluitingen: [], openingstijden: [], beheerNotities: {},
   afwezigFilter: 'open', resFilter: 'vandaag', urenWeergave: 'week'
 };
 
@@ -438,6 +438,10 @@ async function laadAlles(){
   S.bestel = br.data || [];
   S.sluitingen = sl.data || [];
   S.openingstijden = ot.data || [];
+  if (S.beheer) {
+    const { data: bn } = await db.from('dienst_notities_beheer').select('*');
+    S.beheerNotities = Object.fromEntries((bn || []).map(x => [x.dienst_id, x.tekst]));
+  }
   teken();
 }
 
@@ -456,6 +460,7 @@ function luisterLive(){
     .on('postgres_changes', { event: '*', schema: 'public', table: 'bestelregels' }, herlaad)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'producten' }, herlaad)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'sluitingen' }, herlaad)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'dienst_notities_beheer' }, herlaad)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'reserveringen' }, herlaad)
     .subscribe();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) laadAlles(); });
@@ -547,7 +552,7 @@ window.urenDownload = () => {
   const mnd = maandVan(S.week), van = ymd(mnd.van), tot = ymd(mnd.tot);
   const nl = u => String(Math.round(u * 100) / 100).replace('.', ',');
   const csv = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
-  const regels = [['Medewerker','Contract','Datum','Van','Tot','Gewerkt','Uit te betalen','Notitie'].join(';')];
+  const regels = [['Medewerker','Contract','Datum','Van','Tot','Gewerkt','Uit te betalen','Notitie','Notitie beheer'].join(';')];
   const totalen = [];
   for (const m of S.medewerkers) {
     if (m.rol === 'eigenaar') continue; // eigenaar staat niet op de loonlijst
@@ -557,7 +562,7 @@ window.urenDownload = () => {
     let som = 0;
     for (const d of diensten) {
       som += betaald(d);
-      regels.push([csv(volleNaam(m)), csv(contract), d.datum.split('-').reverse().join('-'), tijd(d.begintijd), tijd(d.eindtijd), nl(d.status === 'afgezegd' ? 0 : d.uren), nl(betaald(d)), csv((d.uren_uitbetalen != null ? 'Naar huis gestuurd binnen 24 uur: oorspronkelijke uren betalen. ' : '') + (d.status === 'afgezegd' ? 'AFGEZEGD door werkgever binnen 24 uur (wel betalen)' : '') + (d.status === 'afgezegd' && d.notitie ? ' · ' : '') + (d.notitie || ''))].join(';'));
+      regels.push([csv(volleNaam(m)), csv(contract), d.datum.split('-').reverse().join('-'), tijd(d.begintijd), tijd(d.eindtijd), nl(d.status === 'afgezegd' ? 0 : d.uren), nl(betaald(d)), csv((d.uren_uitbetalen != null ? 'Naar huis gestuurd binnen 24 uur: oorspronkelijke uren betalen. ' : '') + (d.status === 'afgezegd' ? 'AFGEZEGD door werkgever binnen 24 uur (wel betalen)' : '') + (d.status === 'afgezegd' && d.notitie ? ' · ' : '') + (d.notitie || '')), csv(S.beheerNotities[d.id] || '')].join(';'));
     }
     totalen.push([csv(volleNaam(m)), csv(contract), '', '', 'TOTAAL', '', nl(som), ''].join(';'));
   }
@@ -731,7 +736,7 @@ function tekenRooster(){
                   : !d.medewerker_id ? '<span class="etiket open">Open</span>' : '';
       h += `<div class="dienst${mijn ? ' mijn' : ''}${klik ? ' klikbaar' : ''} ${d.status}" style="border-left-color:${kleur}" ${klik}>
         <div class="tijd">${tijd(d.begintijd)}–${tijd(d.eindtijd)}</div>
-        <div class="wie">${esc(naam(d.medewerker_id))}${mijn ? ' (jij)' : ''}<small>${esc(type?.naam || '')}${d.notitie ? ' · ' + esc(d.notitie) : ''}</small></div>
+        <div class="wie">${esc(naam(d.medewerker_id))}${mijn ? ' (jij)' : ''}<small>${esc(type?.naam || '')}${d.notitie ? ' · ' + esc(d.notitie) : ''}${S.beheer && S.beheerNotities[d.id] ? ' · 🔒 ' + esc(S.beheerNotities[d.id]) : ''}</small></div>
         ${label}
       </div>`;
     }
@@ -781,7 +786,8 @@ window.dienstVenster = (id, datum) => {
       <select id="dWie"><option value="">— Open dienst (nog niemand) —</option>${opties}</select></label>
     <div id="dWaarschuwing"></div>
     <label class="vink verborgen" id="dDirectRij"><input type="checkbox" id="dDirect"> <span>Al afgesproken (bijv. telefonisch) — direct inplannen, geen aanvraag sturen</span></label>
-    <label class="veld"><span>Notitie (optioneel)</span><input type="text" id="dNotitie" value="${esc(d?.notitie || '')}" placeholder="Bijv. quizavond, extra bar"></label>
+    <label class="veld"><span>Notitie voor het team (iedereen ziet dit)</span><input type="text" id="dNotitie" value="${esc(d?.notitie || '')}" placeholder="Bijv. quizavond, extra bar"></label>
+    <label class="veld"><span>🔒 Notitie voor beheer (alleen eigenaar &amp; manager)</span><input type="text" id="dBeheer" value="${esc(d ? S.beheerNotities[d.id] || '' : '')}" placeholder="Bijv. volledig doorbetaald"></label>
     ${d && d.status !== 'ingepland' ? `<div class="melding">Status: <b>${{ aanvraag: 'wacht op antwoord', geweigerd: 'heeft nee gezegd op de aanvraag', afgezegd: 'door ons afgezegd binnen 24 uur — uren worden wel uitbetaald' }[d.status]}</b></div>` : ''}
     <div class="knoppen">
       <button class="knop" onclick="dienstOpslaan('${id || ''}')">Opslaan</button>
@@ -887,8 +893,15 @@ window.dienstOpslaan = async id => {
   const andereWie = !bestaand || bestaand.medewerker_id !== wie;
   if (aanvraag) { rij.status = 'aanvraag'; rij.beantwoord_op = null; }
   else if (andereWie || bestaand?.status === 'geweigerd') { rij.status = 'ingepland'; rij.beantwoord_op = null; }
-  const { error } = id ? await db.from('diensten').update(rij).eq('id', id) : await db.from('diensten').insert(rij);
+  const { data: opgeslagen, error } = id ? await db.from('diensten').update(rij).eq('id', id).select('id').single() : await db.from('diensten').insert(rij).select('id').single();
   if (error) return toast(foutmelding(error), true);
+  const bTekst = $('dBeheer').value.trim(), dienstId = opgeslagen?.id || id;
+  if (dienstId && (bTekst || S.beheerNotities[dienstId])) {
+    const r2 = bTekst
+      ? await db.from('dienst_notities_beheer').upsert({ dienst_id: dienstId, tekst: bTekst, bijgewerkt: new Date().toISOString() })
+      : await db.from('dienst_notities_beheer').delete().eq('dienst_id', dienstId);
+    if (r2.error) return toast(foutmelding(r2.error), true);
+  }
   sluitVenster();
   toast(aanvraag ? 'Aanvraag verstuurd' : 'Opgeslagen');
   laadAlles();
