@@ -255,7 +255,7 @@ h2{font-family:'Bebas Neue',sans-serif;font-size:1.7rem;letter-spacing:0.05em;co
   <nav>
     <button data-tab="rooster" class="actief"><span class="ic">📅</span>Rooster<span class="bolletje verborgen" id="bolRooster"></span></button>
     <button data-tab="afwezig"><span class="ic">✋</span>Beschikbaar<span class="bolletje verborgen" id="bolAfwezig"></span></button>
-    <button data-tab="reserveringen"><span class="ic">🍽️</span>Reserv.</button>
+    <button data-tab="reserveringen"><span class="ic">🍽️</span>Reserv.<span class="bolletje verborgen" id="bolRes"></span></button>
     <button data-tab="taken"><span class="ic">✅</span>Taken<span class="bolletje verborgen" id="bolTaken"></span></button>
     <button data-tab="team"><span class="ic">👥</span>Team<span class="bolletje verborgen" id="bolTeam"></span></button>
   </nav>
@@ -324,7 +324,7 @@ const S = {
   tab: 'rooster',
   week: maandag(new Date()),
   medewerkers: [], gegevens: {}, types: [], diensten: [], afwezig: [], reserveringen: [], correcties: [], beschikbaar: [], beschTab: 'beschikbaar', beschVoor: null, events: [], quiz: [], lijsten: [], taken: [], afgevinkt: [], takenDatum: null, lijstOpen: {}, takenTab: 'taken', producten: [], bestel: [], bestelZoek: '', sluitingen: [], openingstijden: [], beheerNotities: {},
-  afwezigFilter: 'open', resFilter: 'vandaag', urenWeergave: 'week'
+  afwezigFilter: 'open', resFilter: 'vandaag', resTab: 'res', urenWeergave: 'week'
 };
 
 // ============ INLOGGEN ============
@@ -408,7 +408,7 @@ async function laadAlles(){
     db.from('urencorrecties').select('*').gte('aangemaakt', new Date(Date.now() - 60 * 86400000).toISOString()).order('aangemaakt'),
     db.from('beschikbaarheid').select('*').gte('datum', ymd(new Date(Math.min(plusDagen(S.week, -7), new Date())))).lte('datum', ymd(new Date(Math.max(plusDagen(S.week, 42), doelMaand().tot)))),
     db.from('events').select('*').gte('datum', van).lte('datum', tot).order('datum').order('begintijd'),
-    db.from('quiz_inschrijvingen').select('evenement,status,aantal_deelnemers'),
+    db.from('quiz_inschrijvingen').select('*').order('aangemaakt'),
     db.from('takenlijsten').select('*').eq('actief', true).order('volgorde'),
     db.from('taken').select('*').eq('actief', true).order('volgorde'),
     db.from('taken_afgevinkt').select('*').gte('periode', van).lte('periode', tot),
@@ -426,6 +426,7 @@ async function laadAlles(){
   S.afwezig = a.data || [];
   S.reserveringen = r.data || [];
   S.correcties = c.data || [];
+  if (S.beheer && !S._resFilterGezet && (r.data || []).some(x => x.status === 'nieuw')) { S.resFilter = 'nieuw'; S._resFilterGezet = true; }
   S.beschikbaar = b.data || [];
   S.events = ev.data || [];
   S.quiz = qz.data || [];
@@ -498,6 +499,7 @@ function tekenBolletjes(){
     }
     zet('bolTaken', open + (S.beheer ? S.bestel.filter(x => x.status === 'gevraagd').length : 0));
   }
+  zet('bolRes', S.beheer ? S.reserveringen.filter(r => r.status === 'nieuw').length + S.quiz.filter(q => q.status === 'nieuw').length : 0);
   zet('bolAfwezig', S.beheer ? S.afwezig.filter(a => a.status === 'aangevraagd').length : (S.ik.rol !== 'eigenaar' && !ingevuld(S.ik.id) ? '!' : 0));
   zet('bolTeam', S.beheer ? contractMeldingen().length : 0);
 }
@@ -1021,7 +1023,7 @@ function voortgang(lijst, ds){
   const tk = takenVan(lijst, ds).filter(t => !t.kop);
   return { af: tk.filter(t => vinkVan(t.id, per)).length, totaal: tk.length };
 }
-const TAKEN_START = '2026-11-30'; // eerste dag met takenlijsten in de app
+const TAKEN_START = '2026-12-02'; // eerste dag met takenlijsten in de app
 function achterstallig(lijst, ds){
   if (lijst.frequentie === 'weekdag') {
     // Dagtaak die niet af kwam (bijv. te druk): blijft openstaan tot hij gedaan is, maximaal tot dezelfde dag volgende week
@@ -1039,8 +1041,12 @@ function achterstallig(lijst, ds){
 }
 function afsluitStatus(ds){
   const l = S.lijsten.find(x => x.frequentie === 'dagelijks'); if (!l) return '';
-  const v = voortgang(l, ds); if (!v.af) return ds < werkdag() ? '<span class="kleur-rood">✅ afsluitlijst leeg</span>' : '';
-  return `<span class="${v.af === v.totaal ? 'kleur-groen' : 'kleur-oranje'}">✅ ${v.af}/${v.totaal}</span>`;
+  const v = voortgang(l, ds); if (!v.af) return ds < werkdag() ? '<span class="kleur-rood">⚠️ afsluitlijst leeg</span>' : '';
+  // Wie sloot af en hoe laat: de laatste taak van de lijst ("Alles nagelopen en afgesloten")
+  const slot = takenVan(l, ds).filter(t => !t.kop).slice(-1)[0];
+  const vk = slot && vinkVan(slot.id, ds);
+  const wie = vk ? ` · ${new Date(vk.afgevinkt_op).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })} · ${esc(naam(vk.medewerker_id))}` : '';
+  return `<span class="${v.af === v.totaal ? 'kleur-groen' : 'kleur-oranje'}">✅ ${v.af}/${v.totaal}${wie}</span>`;
 }
 const FREQ_LABEL = { dagelijks: 'Elke dag', weekdag: 'Vandaag', wekelijks: 'Deze week', maandelijks: 'Deze maand' };
 
@@ -1715,13 +1721,57 @@ window.afwezigWeg = async id => {
 };
 
 // ============ RESERVERINGEN (alleen inzien) ============
+const RES_STATUS = { nieuw: '<span class="kleur-oranje">nog niet bevestigd</span>', bevestigd: '<span class="kleur-groen">✓ bevestigd</span>', afgewezen: '<span class="kleur-rood">geannuleerd</span>', geannuleerd: '<span class="kleur-rood">geannuleerd</span>' };
 function tekenReserveringen(){
-  const f = S.resFilter;
+  const f = S.resFilter, tab = S.resTab;
+  const nieuwRes = S.reserveringen.filter(r => r.status === 'nieuw').length, nieuwQuiz = S.quiz.filter(q => q.status === 'nieuw').length;
+  let h = `<h2>Reserveringen</h2>
+    <div class="segment" style="margin-top:12px">
+      <button class="${tab === 'res' ? 'actief' : ''}" onclick="resTab('res')">Tafels${S.beheer && nieuwRes ? ` (${nieuwRes})` : ''}</button>
+      <button class="${tab === 'quiz' ? 'actief' : ''}" onclick="resTab('quiz')">Quiz-teams${S.beheer && nieuwQuiz ? ` (${nieuwQuiz})` : ''}</button>
+    </div>`;
+  const knoppen = (tabel, r) => {
+    if (!S.beheer) return '';
+    const k = [];
+    if (r.status === 'nieuw') {
+      k.push(`<button class="knop ok klein" onclick="resAfhandelen('${tabel}','${r.id}','bevestigd')">✓ Bevestigen</button>`);
+      k.push(`<button class="knop nee klein" onclick="resAfhandelen('${tabel}','${r.id}','afgewezen')">Annuleren</button>`);
+    }
+    if (r.status !== 'afgewezen' && r.status !== 'geannuleerd') k.push(`<button class="knop licht klein" onclick="resReactie('${tabel}','${r.id}')">✎ Bericht</button>`);
+    k.push(`<button class="knop licht klein x" onclick="resWeg('${tabel}','${r.id}')">✕</button>`);
+    return `<div class="knoppen">${k.join('')}</div>`;
+  };
+
+  if (tab === 'quiz') {
+    // Quiz-inschrijvingen gegroepeerd per quizavond, alleen komende (of nog onbevestigde)
+    const lijst = S.quiz.filter(q => q.status !== 'afgewezen' && q.status !== 'geannuleerd' || (S.beheer && q.status === 'nieuw'));
+    const groepen = {};
+    for (const q of lijst) (groepen[q.evenement] ||= []).push(q);
+    const actueel = Object.entries(groepen).filter(([ev]) => {
+      const m = /(\d{1,2})\s+([a-z]{3})/i.exec(ev || ''); if (!m) return true;
+      const nu = new Date(); let d = new Date(nu.getFullYear(), MAAND_AFK[m[2].toLowerCase()], +m[1]);
+      if (d < plusDagen(nu, -180)) d.setFullYear(d.getFullYear() + 1);
+      return d >= plusDagen(new Date(), -1);
+    });
+    if (!actueel.length) h += `<div class="leeg">Geen inschrijvingen voor komende quizzen.</div>`;
+    for (const [ev, teams] of actueel) {
+      const pers = teams.reduce((s, q) => s + (parseInt(String(q.aantal_deelnemers).replace(/\D/g, '')) || 0), 0);
+      h += `<div class="sub-kop">${esc(ev)} · ${teams.length} team${teams.length === 1 ? '' : 's'} · ${pers} pers.</div>`;
+      for (const q of teams) h += `<div class="kaart">
+        <div class="boven"><span class="titel">${esc(q.teamnaam)}</span><span class="klein">${esc(q.aantal_deelnemers)}</span></div>
+        <div class="klein">${RES_STATUS[q.status] || ''} · ${esc(q.contactpersoon)}${q.telefoon ? ` · <a href="tel:${esc(q.telefoon)}">${esc(q.telefoon)}</a>` : ''}</div>
+        ${knoppen('quiz_inschrijvingen', q)}
+      </div>`;
+    }
+    $('scherm').innerHTML = h; return;
+  }
+
   let lijst = S.reserveringen.filter(r => r.status !== 'afgewezen' && r.status !== 'geannuleerd');
   if (f === 'vandaag') lijst = lijst.filter(r => r.datum === vandaag());
   if (f === 'week') lijst = lijst.filter(r => dagenTot(r.datum) < 7);
-  let h = `<h2>Reserveringen</h2>
-    <div class="segment" style="margin-top:12px">
+  if (f === 'nieuw') lijst = lijst.filter(r => r.status === 'nieuw');
+  h += `<div class="segment">
+      ${S.beheer ? `<button class="${f === 'nieuw' ? 'actief' : ''}" onclick="resFilter('nieuw')">Te bevestigen${nieuwRes ? ` (${nieuwRes})` : ''}</button>` : ''}
       <button class="${f === 'vandaag' ? 'actief' : ''}" onclick="resFilter('vandaag')">Vandaag</button>
       <button class="${f === 'week' ? 'actief' : ''}" onclick="resFilter('week')">7 dagen</button>
       <button class="${f === 'alles' ? 'actief' : ''}" onclick="resFilter('alles')">Alles</button>
@@ -1736,13 +1786,67 @@ function tekenReserveringen(){
     }
     h += `<div class="kaart">
       <div class="boven"><span class="titel">${tijd(r.tijdstip)} · ${esc(r.naam)}</span><span class="klein">${esc(r.aantal)} pers.</span></div>
-      <div class="klein">${r.status === 'nieuw' ? '<span class="kleur-oranje">nog niet bevestigd</span>' : '<span class="kleur-groen">bevestigd</span>'}${r.gelegenheid ? ' · ' + esc(r.gelegenheid) : ''}${r.telefoon ? ` · <a href="tel:${esc(r.telefoon)}">${esc(r.telefoon)}</a>` : ''}</div>
+      <div class="klein">${RES_STATUS[r.status] || ''}${r.gelegenheid ? ' · ' + esc(r.gelegenheid) : ''}${r.telefoon ? ` · <a href="tel:${esc(r.telefoon)}">${esc(r.telefoon)}</a>` : ''}</div>
       ${r.opmerkingen ? `<div class="klein" style="color:var(--amber-glow);font-style:italic">${esc(r.opmerkingen)}</div>` : ''}
+      ${knoppen('reserveringen', r)}
     </div>`;
   }
-  if (S.beheer) h += `<a class="knop licht vol" style="margin-top:16px;text-decoration:none" href="/admin.html">Reserveringen bevestigen of annuleren →</a>`;
   $('scherm').innerHTML = h;
 }
+window.resTab = t => { S.resTab = t; teken(); };
+
+// ---------- Mails naar gasten (via de beveiligde mailfunctie van de website) ----------
+const VOLLE_DAG = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
+const datumVoluit = ds => { const d = vanYmd(ds); return `${VOLLE_DAG[d.getDay()]} ${d.getDate()} ${MAANDEN_VOL[d.getMonth()]}`; };
+async function stuurGastMail(bericht){
+  try {
+    const { data: { session } } = await db.auth.getSession();
+    const r = await fetch('/api/verstuur-mail', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.access_token },
+      body: JSON.stringify(bericht)
+    });
+    return r.ok;
+  } catch (e) { return false; }
+}
+const resRij = (tabel, id) => (tabel === 'quiz_inschrijvingen' ? S.quiz : S.reserveringen).find(x => x.id === id);
+window.resAfhandelen = async (tabel, id, status) => {
+  const r = resRij(tabel, id); if (!r) return;
+  const quiz = tabel === 'quiz_inschrijvingen';
+  const wie = quiz ? `team ${r.teamnaam}` : r.naam;
+  if (!confirm(`${quiz ? 'Inschrijving' : 'Reservering'} van ${wie} ${status === 'bevestigd' ? 'bevestigen' : 'annuleren'}?\n\nEr gaat een mail naar ${r.email}.`)) return;
+  const { error } = await db.from(tabel).update({ status }).eq('id', id);
+  if (error) return toast(foutmelding(error), true);
+  const soort = quiz ? (status === 'bevestigd' ? 'quiz-bevestiging' : 'quiz-annulering') : (status === 'bevestigd' ? 'bevestiging' : 'annulering');
+  const gegevens = quiz ? { naam: r.contactpersoon, team: r.teamnaam, evenement: r.evenement }
+                        : { naam: r.naam, datum: datumVoluit(r.datum), tijd: tijd(r.tijdstip), aantal: r.aantal };
+  const gelukt = await stuurGastMail({ soort, naar: r.email, gegevens });
+  if (gelukt) toast(status === 'bevestigd' ? 'Bevestigd — mail verstuurd' : 'Geannuleerd — mail verstuurd');
+  else alert(`De status is aangepast, maar de mail is NIET verstuurd.\n\nNeem zelf even contact op met ${r.email}.`);
+  laadAlles();
+};
+window.resReactie = (tabel, id) => {
+  const r = resRij(tabel, id);
+  venster(`<h3>Bericht aan ${esc(tabel === 'quiz_inschrijvingen' ? r.contactpersoon : r.naam)}</h3>
+    <p class="klein" style="color:var(--cream-dim);margin-bottom:10px">Gaat naar ${esc(r.email)}. "Hoi ${esc(tabel === 'quiz_inschrijvingen' ? r.contactpersoon : r.naam)}," en de groet komen er vanzelf bij.</p>
+    <label class="veld"><span>Bericht</span><textarea id="rTekst" rows="6" placeholder="Bijv. We hebben een tafel bij het raam voor jullie gereserveerd."></textarea></label>
+    <div class="knoppen"><button class="knop" id="rKnop" onclick="resReactieStuur('${tabel}','${id}')">Versturen</button><button class="knop licht" onclick="sluitVenster()">Annuleren</button></div>`);
+};
+window.resReactieStuur = async (tabel, id) => {
+  const r = resRij(tabel, id), tekst = $('rTekst').value.trim();
+  if (!tekst) return toast('Typ eerst een bericht.', true);
+  $('rKnop').disabled = true;
+  const gelukt = await stuurGastMail({ soort: 'reactie', naar: r.email, gegevens: { naam: tabel === 'quiz_inschrijvingen' ? r.contactpersoon : r.naam }, eigenTekst: tekst });
+  if (!gelukt) { $('rKnop').disabled = false; return toast(`Versturen mislukt. Mail zelf naar ${r.email}.`, true); }
+  sluitVenster(); toast('Bericht verstuurd');
+};
+window.resWeg = async (tabel, id) => {
+  const r = resRij(tabel, id);
+  if (!confirm(`${tabel === 'quiz_inschrijvingen' ? 'Inschrijving van team ' + r.teamnaam : 'Reservering van ' + r.naam} definitief verwijderen?\n\nEr gaat geen mail naar de gast. Dit kan niet ongedaan gemaakt worden.`)) return;
+  const { error } = await db.from(tabel).delete().eq('id', id);
+  if (error) return toast(foutmelding(error), true);
+  toast('Verwijderd'); laadAlles();
+};
 window.resFilter = f => { S.resFilter = f; teken(); };
 
 // ============ TEAM ============
