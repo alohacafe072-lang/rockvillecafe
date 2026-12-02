@@ -880,7 +880,8 @@ function verlofVoorstel(mid, van, tot){
   return Math.round(werkdagen * pd * 10) / 10;
 }
 function verlofBlok(mid){
-  const v = S.verlof[mid]; if (!v) return '';
+  const v = S.verlof[mid];
+  if (!v) return vandaag() < '2027-01-01' ? `<div class="uren-blok klein" style="margin:4px 0 12px">🌴 Vanaf 1 januari 2027 zie je hier hoeveel vakantie-uren je nog hebt.</div>` : '';
   return `<div class="uren-blok" style="margin:4px 0 12px">
     <div class="uren-rij"><div>🌴 <b>Vakantie-uren over</b></div><div><b>${saldoTekst(mid)}</b></div></div>
     <div class="uren-rij klein"><div class="kleur-grijs">Saldo ${datumMooi(v.start)} ${v.start.slice(0,4)}</div><div>${urenTekst(v.start_uren)} u</div></div>
