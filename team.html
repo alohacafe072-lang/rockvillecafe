@@ -638,6 +638,7 @@ function tekenRooster(){
     <button class="pijl" onclick="naarWeek(1)">›</button>
   </div>`;
   if (ymd(ws) !== ymd(maandag(new Date()))) h += `<button class="knop licht klein vol" style="margin:-6px 0 14px" onclick="naarWeek(0)">Naar deze week</button>`;
+  if (S.beheer) h += `<button class="knop licht klein vol" style="margin:-6px 0 14px" onclick="kopieerVenster()">📋 Week ${weeknummer(ws)} kopiëren naar volgende weken</button>`;
 
   // Uren
   const wk = S.urenWeergave === 'week';
@@ -759,6 +760,67 @@ function tekenRooster(){
 window.naarWeek = async n => {
   S.week = n === 0 ? maandag(new Date()) : plusDagen(S.week, n * 7);
   await laadAlles();
+};
+
+// ---------- Week kopiëren ----------
+window.kopieerVenster = () => {
+  const ws = S.week, van = ymd(ws), tot = ymd(plusDagen(ws, 6));
+  const bron = S.diensten.filter(d => d.datum >= van && d.datum <= tot && d.status === 'ingepland');
+  const mensen = [...new Set(bron.map(d => d.medewerker_id).filter(Boolean))].map(mw).filter(Boolean);
+  if (!bron.length) return toast('Er staan deze week nog geen ingeplande diensten om te kopiëren.', true);
+  venster(`
+    <h3>Week ${weeknummer(ws)} kopiëren</h3>
+    <p style="margin-bottom:12px">${bron.length} dienst${bron.length === 1 ? '' : 'en'} in deze week.</p>
+    <label class="veld"><span>Welke diensten</span><select id="kWie">
+      <option value="">Iedereen (hele week)</option>
+      ${mensen.map(m => `<option value="${m.id}">Alleen ${esc(volleNaam(m))} (${bron.filter(d => d.medewerker_id === m.id).length})</option>`).join('')}
+      ${bron.some(d => !d.medewerker_id) ? '<option value="open">Alleen open diensten</option>' : ''}
+    </select></label>
+    <label class="veld"><span>Hoeveel weken vooruit</span><select id="kWeken">
+      ${[1,2,3,4,6,8,13].map(n => `<option value="${n}" ${n === 1 ? 'selected' : ''}>${n === 13 ? '13 weken (± 3 maanden)' : n + ' week' + (n === 1 ? '' : 'en')} — t/m week ${weeknummer(plusDagen(ws, 7 * n))}</option>`).join('')}
+    </select></label>
+    <div class="melding paars">Overgeslagen worden: gesloten dagen, wie die dag al een dienst heeft, en wie vakantie heeft of ziek is.</div>
+    <div class="knoppen"><button class="knop" id="kKnop" onclick="weekKopieren()">Kopiëren</button><button class="knop licht" onclick="sluitVenster()">Annuleren</button></div>`);
+};
+window.weekKopieren = async () => {
+  const ws = S.week, wie = $('kWie').value, n = +$('kWeken').value;
+  $('kKnop').disabled = true;
+  const van = ymd(ws), tot = ymd(plusDagen(ws, 6));
+  let bron = S.diensten.filter(d => d.datum >= van && d.datum <= tot && d.status === 'ingepland');
+  if (wie === 'open') bron = bron.filter(d => !d.medewerker_id); else if (wie) bron = bron.filter(d => d.medewerker_id === wie);
+  const doelVan = ymd(plusDagen(ws, 7)), doelTot = ymd(plusDagen(ws, 7 * n + 6));
+  const [bestaand, sluit, afw] = await Promise.all([
+    db.from('diensten').select('medewerker_id,datum,status').gte('datum', doelVan).lte('datum', doelTot),
+    db.from('sluitingen').select('datum,soort').gte('datum', doelVan).lte('datum', doelTot),
+    db.from('afwezigheid').select('medewerker_id,soort,van,tot,dagdeel,status').lte('van', doelTot).gte('tot', doelVan)
+  ]);
+  if (bestaand.error || sluit.error) { $('kKnop').disabled = false; return toast('Kon het rooster niet controleren, probeer opnieuw.', true); }
+  const bezet = new Set((bestaand.data || []).filter(d => d.medewerker_id && !['geweigerd','afgezegd'].includes(d.status)).map(d => d.medewerker_id + d.datum));
+  const dicht = new Set((sluit.data || []).filter(x => x.soort === 'gesloten').map(x => x.datum));
+  const nieuw = [], overgeslagen = { dicht: 0, bezet: 0, afwezig: 0 };
+  for (let k = 1; k <= n; k++) {
+    for (const d of bron) {
+      const datum = ymd(plusDagen(vanYmd(d.datum), 7 * k));
+      const wd = vanYmd(datum).getDay();
+      const vastDicht = !(S.openingstijden.find(o => o.weekdag === wd)?.bar_van);
+      if (dicht.has(datum) || vastDicht) { overgeslagen.dicht++; continue; }
+      if (d.medewerker_id) {
+        if (bezet.has(d.medewerker_id + datum)) { overgeslagen.bezet++; continue; }
+        const weg = (afw.data || []).some(a => a.medewerker_id === d.medewerker_id && a.status !== 'afgewezen' && a.soort !== 'niet_beschikbaar' && a.van <= datum && a.tot >= datum);
+        if (weg) { overgeslagen.afwezig++; continue; }
+        bezet.add(d.medewerker_id + datum);
+      }
+      nieuw.push({ datum, medewerker_id: d.medewerker_id, diensttype_id: d.diensttype_id, begintijd: d.begintijd, eindtijd: d.eindtijd, notitie: d.notitie, status: 'ingepland' });
+    }
+  }
+  if (nieuw.length) {
+    const { error } = await db.from('diensten').insert(nieuw);
+    if (error) { $('kKnop').disabled = false; return toast(foutmelding(error), true); }
+  }
+  sluitVenster();
+  const ov = [overgeslagen.dicht && `${overgeslagen.dicht} op gesloten dagen`, overgeslagen.bezet && `${overgeslagen.bezet} al ingepland`, overgeslagen.afwezig && `${overgeslagen.afwezig} vakantie/ziek`].filter(Boolean);
+  toast(`${nieuw.length} dienst${nieuw.length === 1 ? '' : 'en'} gekopieerd${ov.length ? ' · overgeslagen: ' + ov.join(', ') : ''}`);
+  laadAlles();
 };
 
 window.beantwoord = async (id, akkoord) => {
