@@ -333,7 +333,7 @@ const S = {
   ik: null, beheer: false,
   tab: 'rooster',
   week: maandag(new Date()),
-  medewerkers: [], gegevens: {}, types: [], diensten: [], afwezig: [], reserveringen: [], correcties: [], beschikbaar: [], beschTab: 'beschikbaar', beschVoor: null, events: [], quiz: [], lijsten: [], taken: [], afgevinkt: [], takenDatum: null, lijstOpen: {}, takenTab: 'taken', producten: [], bestel: [], bestelZoek: '', sluitingen: [], openingstijden: [], beheerNotities: {}, berichten: [],
+  medewerkers: [], gegevens: {}, types: [], diensten: [], afwezig: [], reserveringen: [], correcties: [], beschikbaar: [], beschTab: 'beschikbaar', beschVoor: null, events: [], quiz: [], lijsten: [], taken: [], afgevinkt: [], takenDatum: null, lijstOpen: {}, takenTab: 'taken', producten: [], bestel: [], bestelZoek: '', sluitingen: [], openingstijden: [], beheerNotities: {}, berichten: [], ruil: [],
   afwezigFilter: 'open', resFilter: 'vandaag', resTab: 'res', urenWeergave: 'week'
 };
 
@@ -408,7 +408,7 @@ async function laadAlles(){
   const tot = ymd(new Date(Math.max(plusDagen(S.week, 42), mnd.tot)));
   if (!S.takenDatum) S.takenDatum = werkdag();
   const tp = takenPeriodes(S.takenDatum);
-  const [m, g, t, d, a, r, c, b, ev, qz, tl, tk, af1, af2, af3, pr, br, sl, ot] = await Promise.all([
+  const [m, g, t, d, a, r, c, b, ev, qz, tl, tk, af1, af2, af3, pr, br, sl, ot, rl] = await Promise.all([
     db.from('medewerkers').select('*').order('voornaam'),
     db.from('medewerker_gegevens').select('*'),
     db.from('diensttypes').select('*').eq('actief', true).order('begintijd'),
@@ -427,7 +427,8 @@ async function laadAlles(){
     db.from('producten').select('*').order('leverancier', { nullsFirst: false }).order('naam'),
     db.from('bestelregels').select('*').or(`status.neq.geleverd,geleverd_op.gte.${new Date(Date.now() - 7 * 86400000).toISOString()}`).order('gevraagd_op'),
     db.from('sluitingen').select('*').gte('datum', van).lte('datum', tot),
-    db.from('openingstijden').select('*')
+    db.from('openingstijden').select('*'),
+    db.from('dienst_ruil').select('*, dienst:diensten(*)').gte('aangemaakt', new Date(Date.now() - 30 * 86400000).toISOString()).order('aangemaakt')
   ]);
   S.medewerkers = m.data || [];
   S.gegevens = Object.fromEntries((g.data || []).map(x => [x.medewerker_id, x]));
@@ -449,6 +450,7 @@ async function laadAlles(){
   S.bestel = br.data || [];
   S.sluitingen = sl.data || [];
   S.openingstijden = ot.data || [];
+  S.ruil = (rl.data || []).filter(x => x.dienst);
   if (S.beheer) {
     const { data: bn } = await db.from('dienst_notities_beheer').select('*');
     S.beheerNotities = Object.fromEntries((bn || []).map(x => [x.dienst_id, x.tekst]));
@@ -476,6 +478,7 @@ function luisterLive(){
     .on('postgres_changes', { event: '*', schema: 'public', table: 'dienst_notities_beheer' }, herlaad)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'reserveringen' }, herlaad)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'gast_berichten' }, herlaad)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'dienst_ruil' }, herlaad)
     .subscribe();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) laadAlles(); });
 }
@@ -503,7 +506,8 @@ function teken(){
 function tekenBolletjes(){
   const zet = (id, n) => { const b = $(id); b.textContent = n; b.classList.toggle('verborgen', !n); };
   zet('bolRooster', S.diensten.filter(d => d.medewerker_id === S.ik.id && d.status === 'aanvraag').length
-    + (S.beheer ? S.correcties.filter(c => c.status === 'aangevraagd').length : 0));
+    + (S.beheer ? S.correcties.filter(c => c.status === 'aangevraagd').length + S.ruil.filter(x => x.status === 'geaccepteerd').length : 0)
+    + ruilVoorMij().length);
   if (S.takenDatum === werkdag() && S.lijsten.length) {
     let open = 0;
     for (const l of lijstenOp(S.takenDatum)) {
@@ -626,6 +630,8 @@ function tekenRooster(){
       </div></div>`;
   }
 
+  h += ruilBlokken();
+
   if (S.beheer) {
     const open = S.correcties.filter(c => c.status === 'aangevraagd');
     if (open.length) {
@@ -747,15 +753,19 @@ function tekenRooster(){
       const corrOpen = corr.find(c => c.status === 'aangevraagd');
       const corrLaatst = corr[corr.length - 1];
       const magCorrigeren = mijn && !S.beheer && d.status === 'ingepland' && d.datum <= vandaag() && !corrOpen;
-      const klik = S.beheer ? `onclick="dienstVenster('${d.id}')"` : magCorrigeren ? `onclick="correctieVenster('${d.id}')"` : '';
-      const label = corrOpen ? '<span class="etiket aanvraag">Uren wachten</span>'
+      const ruilLoopt = actieveRuil(d.id);
+      const magRuilen = mijn && !S.beheer && d.status === 'ingepland' && d.datum >= vandaag() && !ruilLoopt;
+      const klik = S.beheer ? `onclick="dienstVenster('${d.id}')"` : magCorrigeren ? `onclick="correctieVenster('${d.id}')"` : magRuilen ? `onclick="ruilVenster('${d.id}')"` : '';
+      const label = ruilLoopt ? `<span class="etiket aanvraag">🔁 ${ruilLoopt.status === 'geaccepteerd' ? 'Ruil wacht op akkoord' : 'Wordt geruild'}</span>`
+                  : corrOpen ? '<span class="etiket aanvraag">Uren wachten</span>'
                   : mijn && corrLaatst?.status === 'afgewezen' ? '<span class="etiket geweigerd">Correctie afgewezen</span>'
                   : d.uren_uitbetalen != null && S.beheer ? `<span class="etiket afgezegd">Betaald: ${urenTekst(betaald(d))} u</span>`
                   : magCorrigeren ? '<span class="etiket open">Uren klopten niet?</span>'
                   : d.status === 'aanvraag' ? '<span class="etiket aanvraag">Aanvraag</span>'
                   : d.status === 'geweigerd' ? '<span class="etiket geweigerd">Kan niet</span>'
                   : d.status === 'afgezegd' ? '<span class="etiket afgezegd">Afgezegd · betaald</span>'
-                  : !d.medewerker_id ? '<span class="etiket open">Open</span>' : '';
+                  : !d.medewerker_id ? '<span class="etiket open">Open</span>'
+                  : magRuilen ? '<span class="etiket open">Ruilen?</span>' : '';
       h += `<div class="dienst${mijn ? ' mijn' : ''}${klik ? ' klikbaar' : ''} ${d.status}" style="border-left-color:${kleur}" ${klik}>
         <div class="tijd">${tijd(d.begintijd)}–${tijd(d.eindtijd)}</div>
         <div class="wie">${esc(naam(d.medewerker_id))}${mijn ? ' (jij)' : ''}<small>${esc(type?.naam || '')}${d.notitie ? ' · ' + esc(d.notitie) : ''}${S.beheer && S.beheerNotities[d.id] ? ' · 🔒 ' + esc(S.beheerNotities[d.id]) : ''}</small></div>
@@ -843,6 +853,146 @@ window.weekKopieren = async () => {
   const ov = [overgeslagen.dicht && `${overgeslagen.dicht} op gesloten dagen`, overgeslagen.bezet && `${overgeslagen.bezet} al ingepland`, overgeslagen.afwezig && `${overgeslagen.afwezig} vakantie/ziek`].filter(Boolean);
   toast(`${nieuw.length} dienst${nieuw.length === 1 ? '' : 'en'} gekopieerd${ov.length ? ' · overgeslagen: ' + ov.join(', ') : ''}`);
   laadAlles();
+};
+
+// ============ DIENST RUILEN ============
+const actieveRuil = dienstId => S.ruil.find(x => x.dienst_id === dienstId && ['open','geaccepteerd'].includes(x.status));
+const ruilVoorMij = () => S.ruil.filter(x => x.status === 'open' && x.van !== S.ik.id && (x.naar === S.ik.id || (!x.naar && x.dienst.datum >= vandaag())));
+const dienstTekst = d => `${datumMooi(d.datum)}, ${tijd(d.begintijd)}–${tijd(d.eindtijd)}`;
+
+// Wat betekent het overnemen van dienst d voor medewerker 'wie'? (cao-rusttijd, contracturen, afwezig, beschikbaarheid)
+function ruilCheck(d, wie){
+  const m = mw(wie), w = [];
+  if (!m) return w;
+  const g = m.rol === 'eigenaar' ? null : S.gegevens[wie];
+  const begin = tijd(d.begintijd), uren = Number(d.uren) || dienstUren(begin, tijd(d.eindtijd));
+  const afw = afwezigOp(wie, d.datum, begin);
+  if (afw) w.push(`${m.voornaam} is ${SOORT[afw.soort].toLowerCase()} op deze dag.`);
+  const bs = beschOp(wie, d.datum, dagdeelVan(begin));
+  if (!afw && bs && !bs.kan) w.push(`${m.voornaam} heeft aangegeven ${dagdeelVan(begin) === 'avond' ? '’s avonds' : 'overdag'} niet te kunnen.`);
+  const stip = (ds, t) => { const x = vanYmd(ds); const [h, mi] = t.split(':').map(Number); x.setHours(h, mi); return x; };
+  const van = stip(d.datum, begin), tot = new Date(van.getTime() + uren * 3600000);
+  for (const x of S.diensten) {
+    if (x.medewerker_id !== wie || x.id === d.id || ['geweigerd','afgezegd'].includes(x.status)) continue;
+    if (Math.abs(dagenTot(x.datum) - dagenTot(d.datum)) > 1) continue;
+    if (x.datum === d.datum) { w.push(`${m.voornaam} heeft die dag al een dienst (${tijd(x.begintijd)}–${tijd(x.eindtijd)}).`); continue; }
+    const xv = stip(x.datum, tijd(x.begintijd)), xt = new Date(xv.getTime() + Number(x.uren) * 3600000);
+    const rust = xt <= van ? (van - xt) / 3600000 : tot <= xv ? (xv - tot) / 3600000 : 0;
+    if (rust < 11) w.push(`${m.voornaam} heeft te weinig rust: maar ${urenTekst(rust)} uur tussen deze dienst en die van ${datumMooi(x.datum)} (cao: minimaal 11 uur).`);
+  }
+  if (g && g.contract_type !== 'oproep' && g.uren_max != null) {
+    const u = urenInWeek(wie, maandag(vanYmd(d.datum))).vast + uren;
+    if (u > Number(g.uren_max)) w.push(`${m.voornaam} komt dan op ${urenTekst(u)} uur die week (contract: max ${urenTekst(g.uren_max)}).`);
+  }
+  return w;
+}
+// Wat betekent het afgeven van dienst d voor de aanbieder? (onder contracturen zakken)
+function afgeefCheck(d){
+  const m = mw(d.medewerker_id), g = m && m.rol !== 'eigenaar' ? S.gegevens[m.id] : null;
+  if (!g || g.contract_type === 'oproep' || g.uren_max == null) return [];
+  const min = Number(g.contract_type === 'vast' ? g.uren_max : (g.uren_min ?? g.uren_max));
+  const u = urenInWeek(m.id, maandag(vanYmd(d.datum))).vast - Number(d.uren);
+  return u < min ? [`${m.voornaam} zakt dan naar ${urenTekst(u)} uur die week (contract: ${g.contract_type === 'vast' ? '' : 'min '}${urenTekst(min)}). Laat de uren elders inhalen of verlof opnemen.`] : [];
+}
+const meldingen = (lijst, rood) => lijst.map(t => `<div class="melding${rood ? ' rood' : ''}" style="margin:6px 0 0">${t}</div>`).join('');
+
+function ruilBlokken(){
+  let h = '';
+  // 1. Verzoeken aan mij of open voor iedereen
+  for (const x of ruilVoorMij()) {
+    const w = ruilCheck(x.dienst, S.ik.id);
+    h += `<div class="melding paars"><b>🔁 ${esc(naam(x.van))} zoekt iemand${x.naar ? ' — vraagt het aan jou' : ''}</b><br>${dienstTekst(x.dienst)}${x.notitie ? ` · <i>${esc(x.notitie)}</i>` : ''}
+      ${meldingen(w, true)}
+      <div class="knoppen" style="display:flex;gap:6px;margin-top:8px">
+        <button class="knop ok klein" style="flex:1" onclick="ruilReageer('${x.id}',true)">Ik neem hem over</button>
+        ${x.naar ? `<button class="knop nee klein" style="flex:1" onclick="ruilReageer('${x.id}',false)">Kan niet</button>` : ''}
+      </div></div>`;
+  }
+  // 2. Mijn eigen verzoeken
+  for (const x of S.ruil.filter(x => x.van === S.ik.id && x.dienst.datum >= vandaag() && ['open','geaccepteerd','afgewezen','geweigerd'].includes(x.status))) {
+    if (['afgewezen','geweigerd'].includes(x.status) && actieveRuil(x.dienst_id)) continue;
+    if (['afgewezen','geweigerd'].includes(x.status) && x.dienst.medewerker_id !== S.ik.id) continue;
+    if (['afgewezen','geweigerd'].includes(x.status) && (afwezigOp(S.ik.id, x.dienst.datum) || S.ruil.some(y => y.dienst_id === x.dienst_id && y.aangemaakt > x.aangemaakt))) continue;
+    const st = x.status === 'open' ? (x.naar ? `Wacht op antwoord van ${esc(naam(x.naar))}.` : 'Staat open voor het hele team.')
+             : x.status === 'geaccepteerd' ? `${esc(naam(x.overnemer))} neemt hem over. Wacht op akkoord van ${S.medewerkers.find(m => m.rol === 'manager')?.voornaam || 'de manager'}.`
+             : x.status === 'geweigerd' ? `${esc(naam(x.naar))} kan niet.` : 'Niet goedgekeurd.';
+    const mislukt = ['afgewezen','geweigerd'].includes(x.status);
+    h += `<div class="melding${mislukt ? ' rood' : ''}"><b>🔁 Jouw ruilverzoek</b> · ${dienstTekst(x.dienst)}<br>${st}
+      ${mislukt ? '<br>Lukt ruilen niet? Vraag dan een vrije dag aan, of probeer het open voor iedereen.' : ''}
+      <div class="knoppen" style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+        ${mislukt ? `<button class="knop licht klein" onclick="ruilVenster('${x.dienst_id}')">Opnieuw proberen</button><button class="knop licht klein" onclick="ruilVrijeDag('${x.dienst.datum}')">Vrije dag aanvragen</button>`
+                  : `<button class="knop licht klein" onclick="ruilIntrekken('${x.id}')">Intrekken</button>`}
+      </div></div>`;
+  }
+  // 3. Beheer: ter goedkeuring
+  if (S.beheer) {
+    const wacht = S.ruil.filter(x => x.status === 'geaccepteerd');
+    if (wacht.length) h += `<div class="sub-kop" style="margin-top:0">Ruilen te beoordelen (${wacht.length})</div>`;
+    for (const x of wacht) {
+      const w = [...ruilCheck(x.dienst, x.overnemer), ...afgeefCheck(x.dienst)];
+      h += `<div class="kaart" style="border-left:4px solid var(--amber-glow)">
+        <div class="boven"><span class="titel">${esc(naam(x.van))} → ${esc(naam(x.overnemer))}</span><span class="klein">${urenTekst(Number(x.dienst.uren))} uur</span></div>
+        <div class="klein">${dienstTekst(x.dienst)}${x.notitie ? ` · <i>${esc(x.notitie)}</i>` : ''}</div>
+        ${w.length ? meldingen(w, true) : '<div class="klein" style="color:#4ade80;margin-top:4px">✓ Past binnen contracturen en rusttijden</div>'}
+        <div class="knoppen"><button class="knop ok klein" onclick="ruilBeoordeel('${x.id}',true)">Goedkeuren</button><button class="knop nee klein" onclick="ruilBeoordeel('${x.id}',false)">Afwijzen</button></div>
+      </div>`;
+    }
+  }
+  return h;
+}
+
+window.ruilVenster = dienstId => {
+  const d = S.diensten.find(x => x.id === dienstId) || S.ruil.find(x => x.dienst_id === dienstId)?.dienst;
+  if (!d) return;
+  const collega = S.medewerkers.filter(m => m.actief && m.id !== S.ik.id && m.rol !== 'eigenaar');
+  venster(`<h3>🔁 Dienst ruilen</h3>
+    <p class="klein" style="color:var(--cream-dim);margin-bottom:10px">${dienstTekst(d)}</p>
+    <label class="veld"><span>Aan wie vraag je het?</span><select id="rNaar" onchange="ruilVoorbeeld('${d.id}')">
+      <option value="">Iedereen (open aanbieden)</option>
+      ${collega.map(m => `<option value="${m.id}">${esc(volleNaam(m))}</option>`).join('')}
+    </select></label>
+    <div id="rWaarsch"></div>
+    <label class="veld"><span>Toelichting (optioneel)</span><input type="text" id="rNotitie" placeholder="Bijv. verjaardag van mijn moeder"></label>
+    <div class="melding">Neemt een collega hem over, dan keurt ${esc(S.medewerkers.find(m => m.rol === 'manager')?.voornaam || 'de manager')} het nog goed. Tot die tijd blijft het jouw dienst.</div>
+    <div class="knoppen"><button class="knop" id="rKnop" onclick="ruilAanbieden('${d.id}')">Verzoek versturen</button><button class="knop licht" onclick="sluitVenster()">Annuleren</button></div>
+    <p class="klein" style="color:var(--cream-dim);margin-top:10px">Lukt ruilen niet? <a href="#" style="color:var(--amber-glow)" onclick="ruilVrijeDag('${d.datum}');return false">Vraag een vrije dag aan</a>.</p>`);
+  ruilVoorbeeld(d.id);
+};
+window.ruilVoorbeeld = dienstId => {
+  const d = S.diensten.find(x => x.id === dienstId) || S.ruil.find(x => x.dienst_id === dienstId)?.dienst; const naar = $('rNaar').value;
+  $('rWaarsch').innerHTML = meldingen([...afgeefCheck(d), ...(naar ? ruilCheck(d, naar) : [])]);
+};
+window.ruilAanbieden = async dienstId => {
+  $('rKnop').disabled = true;
+  const { error } = await db.rpc('ruil_aanbieden', { p_dienst: dienstId, p_naar: $('rNaar').value || null, p_notitie: $('rNotitie').value });
+  if (error) { $('rKnop').disabled = false; return toast(foutmelding(error), true); }
+  sluitVenster(); toast('Ruilverzoek verstuurd'); laadAlles();
+};
+window.ruilReageer = async (id, akkoord) => {
+  const x = S.ruil.find(r => r.id === id);
+  if (akkoord && x) {
+    const w = ruilCheck(x.dienst, S.ik.id);
+    if (w.length && !confirm(w.join('\n\n') + '\n\nToch overnemen? De manager beoordeelt het nog.')) return;
+  }
+  const { error } = await db.rpc('ruil_reageren', { p_ruil: id, p_akkoord: akkoord });
+  if (error) return toast(foutmelding(error), true);
+  toast(akkoord ? 'Doorgegeven — wacht nog op goedkeuring' : 'Doorgegeven'); laadAlles();
+};
+window.ruilBeoordeel = async (id, akkoord) => {
+  const { error } = await db.rpc('ruil_beoordelen', { p_ruil: id, p_akkoord: akkoord });
+  if (error) return toast(foutmelding(error), true);
+  toast(akkoord ? 'Goedgekeurd — rooster aangepast' : 'Afgewezen'); laadAlles();
+};
+window.ruilIntrekken = async id => {
+  if (!confirm('Ruilverzoek intrekken? Je houdt de dienst zelf.')) return;
+  const { error } = await db.rpc('ruil_intrekken', { p_ruil: id });
+  if (error) return toast(foutmelding(error), true);
+  toast('Ingetrokken'); laadAlles();
+};
+window.ruilVrijeDag = datum => {
+  afwezigVenster('vakantie');
+  if ($('aVan')) { $('aVan').value = datum; $('aTot').value = datum; }
+  if ($('aNotitie')) $('aNotitie').value = 'Dienst kon niet geruild worden';
 };
 
 window.beantwoord = async (id, akkoord) => {
