@@ -134,6 +134,10 @@ h2{font-family:'Bebas Neue',sans-serif;font-size:1.7rem;letter-spacing:0.05em;co
 .gesloten.amber{background:rgba(245,185,66,0.12);border-color:rgba(245,185,66,0.5);color:#fde7b0;}
 .gesloten.amber small{color:#fcd34d;}
 .gesloten.vast{background:rgba(255,255,255,0.04);border-color:rgba(255,255,255,0.15);color:var(--cream-dim);}
+.res-regel{display:flex;gap:10px;align-items:baseline;font-size:0.86rem;color:#d8d3c8;padding:3px 2px;border-bottom:1px dashed rgba(168,85,247,0.12);}
+.res-regel b{color:var(--white);font-weight:400;min-width:42px;}
+.res-regel .nw{color:var(--oranje-licht);font-size:0.72rem;}
+.res-meer{font-size:0.8rem;color:var(--purple-glow);padding:3px 2px 6px;cursor:pointer;}
 .open-tijden{font-size:0.78rem;color:var(--cream-dim);padding:0 2px 6px;}
 .keuze{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;}
 .keuze label{display:flex;gap:10px;align-items:center;background:var(--kaart);border:1px solid var(--rand);padding:11px 12px;cursor:pointer;}
@@ -707,6 +711,12 @@ function tekenRooster(){
       h += `<div class="gesloten vast">Vaste sluitingsdag</div>`;
     }
     if (!dt.gesloten && !(dicht && dicht.soort === 'afwijkend')) h += `<div class="open-tijden">${tijdenTekst(dt)}</div>`;
+    if (res.length) {
+      const open = S.resOpen?.[ds] || res.length <= 4;
+      const toon = [...res].sort((a, b) => (a.tijdstip || '').localeCompare(b.tijdstip || '')).slice(0, open ? res.length : 3);
+      h += toon.map(r => `<div class="res-regel">🍽️ <b>${tijd(r.tijdstip)}</b><span>${esc(r.naam)} · ${esc(r.aantal)} pers.${r.gelegenheid ? ' · ' + esc(r.gelegenheid) : ''}</span>${r.status === 'nieuw' ? '<span class="nw">nog bevestigen</span>' : ''}</div>`).join('');
+      if (!open) h += `<div class="res-meer" onclick="resMeer('${ds}')">+ nog ${res.length - 3} reservering${res.length - 3 === 1 ? '' : 'en'}</div>`;
+    }
     for (const e of S.events.filter(x => x.datum === ds)) {
       const q = e.soort === 'quiz' ? quizOp(ds) : null;
       const info = [
@@ -759,6 +769,7 @@ function tekenRooster(){
   $('scherm').innerHTML = h;
 }
 
+window.resMeer = ds => { S.resOpen = { ...(S.resOpen || {}), [ds]: true }; teken(); };
 window.naarWeek = async n => {
   S.week = n === 0 ? maandag(new Date()) : plusDagen(S.week, n * 7);
   await laadAlles();
