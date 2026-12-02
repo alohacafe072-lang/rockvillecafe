@@ -868,7 +868,8 @@ async function laadVerlof(){
   if (['afwezig','team','rooster'].includes(S.tab)) teken();
 }
 window.naarVrij = () => { S.beschTab = 'afwezig'; wisselTab('afwezig'); };
-const heeftVerlof = mid => ['vast','minmax'].includes(S.gegevens[mid]?.contract_type) && mw(mid)?.rol !== 'eigenaar';
+const verlofStandaard = g => ['vast','minmax'].includes(g?.contract_type);
+const heeftVerlof = mid => mw(mid)?.rol !== 'eigenaar' && (S.gegevens[mid]?.verlof_tonen ?? verlofStandaard(S.gegevens[mid]));
 // Vanaf september: herinnering als er nog meer dan 2 dagen vakantie open staat
 function verlofHerinnering(mid){
   const v = S.verlof[mid], pd = urenPerDag(mid);
@@ -890,7 +891,7 @@ function verlofVoorstel(mid, van, tot){
 }
 function verlofBlok(mid){
   const v = S.verlof[mid];
-  if (S.gegevens[mid]?.contract_type === 'oproep') return `<div class="uren-blok klein" style="margin:4px 0 12px">🌴 Als oproepkracht krijg je je vakantie-uren elke maand met je loon uitbetaald. Vrij nemen kan altijd: zet het op ✗ bij "Wanneer kan ik".</div>`;
+  if (!heeftVerlof(mid)) return S.gegevens[mid]?.contract_type !== 'oproep' ? '' : `<div class="uren-blok klein" style="margin:4px 0 12px">🌴 Als oproepkracht krijg je je vakantie-uren elke maand met je loon uitbetaald. Vrij nemen kan altijd: zet het op ✗ bij "Wanneer kan ik".</div>`;
   if (!v) return vandaag() < '2027-01-01' ? `<div class="uren-blok klein" style="margin:4px 0 12px">🌴 Vanaf 1 januari 2027 zie je hier hoeveel vakantie-uren je nog hebt.</div>` : '';
   return `<div class="uren-blok" style="margin:4px 0 12px">
     <div class="uren-rij"><div>🌴 <b>Vakantie-uren over</b></div><div><b>${saldoTekst(mid)}</b></div></div>
@@ -2286,6 +2287,7 @@ window.medewerkerVenster = id => {
       <label class="veld"><span>Contract tot (leeg = vast)</span><input type="date" id="gEind" value="${g.contract_eind || ''}"></label>
     </div>
     ${!isEigenaar ? `<div class="sub-kop" style="margin-top:6px">🌴 Vakantie-uren</div>
+    <label class="vink"><input type="checkbox" id="gVerlofTonen" ${(g.verlof_tonen ?? verlofStandaard(g)) ? 'checked' : ''}> <span>Vakantie-saldo bijhouden en tonen aan ${m ? esc(m.voornaam) : 'deze medewerker'}</span></label>
     <div class="rij">
       <label class="veld"><span>Saldo (van loonstrook)</span><input type="number" step="0.01" id="gVerlofUren" value="${g.verlof_start_uren ?? ''}" placeholder="0"></label>
       <label class="veld"><span>Op datum</span><input type="date" id="gVerlofDatum" value="${g.verlof_start_datum || ''}"></label>
@@ -2354,6 +2356,7 @@ window.medewerkerOpslaan = async id => {
     uren_min: type === 'oproep' ? null : min, uren_max: type === 'oproep' ? null : max,
     contract_start: leeg($('gStart').value), contract_eind: leeg($('gEind').value)
   };
+  if ($('gVerlofTonen')) g.verlof_tonen = $('gVerlofTonen').checked;
   if ($('gVerlofUren')) {
     g.verlof_start_uren = leeg($('gVerlofUren').value);
     g.verlof_start_datum = leeg($('gVerlofDatum').value) || (g.verlof_start_uren != null ? vandaag() : null);
