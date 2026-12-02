@@ -634,6 +634,7 @@ function tekenRooster(){
   }
 
   if (S.push === 'uit' || S.push === 'installeren') h += `<div class="melding paars">${pushUitleg()}</div>`;
+  if (verlofHerinnering(S.ik.id)) h += `<div class="melding">${verlofHerinnering(S.ik.id)} <a href="#" style="color:var(--amber-glow)" onclick="naarVrij();return false">Vrij aanvragen</a></div>`;
   h += ruilBlokken();
 
   if (S.beheer) {
@@ -861,10 +862,18 @@ window.weekKopieren = async () => {
 
 // ============ VAKANTIE-UREN ============
 async function laadVerlof(){
-  const ids = (S.beheer ? S.medewerkers.filter(m => m.actief) : [S.ik]).filter(m => m.rol !== 'eigenaar').map(m => m.id);
+  const ids = (S.beheer ? S.medewerkers.filter(m => m.actief) : [S.ik]).filter(m => heeftVerlof(m.id)).map(m => m.id);
   const res = await Promise.all(ids.map(id => db.rpc('verlof_saldo', { p_medewerker: id })));
   ids.forEach((id, i) => { if (res[i].data) S.verlof[id] = res[i].data; });
-  if (['afwezig','team'].includes(S.tab)) teken();
+  if (['afwezig','team','rooster'].includes(S.tab)) teken();
+}
+window.naarVrij = () => { S.beschTab = 'afwezig'; wisselTab('afwezig'); };
+const heeftVerlof = mid => ['vast','minmax'].includes(S.gegevens[mid]?.contract_type) && mw(mid)?.rol !== 'eigenaar';
+// Vanaf september: herinnering als er nog meer dan 2 dagen vakantie open staat
+function verlofHerinnering(mid){
+  const v = S.verlof[mid], pd = urenPerDag(mid);
+  if (!v || !pd || new Date().getMonth() < 8 || Number(v.saldo) < 2 * pd) return '';
+  return `🌴 Je hebt nog <b>${saldoTekst(mid)}</b> vakantie. Plan je vrije dagen vóór 31 december, want vakantie is bedoeld om op te nemen in het jaar zelf.`;
 }
 const urenPerDag = mid => { const g = S.gegevens[mid]; const w = g?.contract_type === 'vast' ? g.uren_max : g?.contract_type === 'minmax' ? g.uren_min : null; return w ? Number(w) / 5 : null; };
 const saldoTekst = mid => {
@@ -881,6 +890,7 @@ function verlofVoorstel(mid, van, tot){
 }
 function verlofBlok(mid){
   const v = S.verlof[mid];
+  if (S.gegevens[mid]?.contract_type === 'oproep') return `<div class="uren-blok klein" style="margin:4px 0 12px">🌴 Als oproepkracht krijg je je vakantie-uren elke maand met je loon uitbetaald. Vrij nemen kan altijd: zet het op ✗ bij "Wanneer kan ik".</div>`;
   if (!v) return vandaag() < '2027-01-01' ? `<div class="uren-blok klein" style="margin:4px 0 12px">🌴 Vanaf 1 januari 2027 zie je hier hoeveel vakantie-uren je nog hebt.</div>` : '';
   return `<div class="uren-blok" style="margin:4px 0 12px">
     <div class="uren-rij"><div>🌴 <b>Vakantie-uren over</b></div><div><b>${saldoTekst(mid)}</b></div></div>
@@ -888,6 +898,7 @@ function verlofBlok(mid){
     <div class="uren-rij klein"><div class="kleur-grijs">+ Opgebouwd sindsdien</div><div>${urenTekst(v.opgebouwd)} u</div></div>
     <div class="uren-rij klein"><div class="kleur-grijs">− Opgenomen</div><div>${urenTekst(v.opgenomen)} u</div></div>
     ${Number(v.gepland) ? `<div class="uren-rij klein"><div class="kleur-grijs">− Al goedgekeurd (komt nog)</div><div>${urenTekst(v.gepland)} u</div></div>` : ''}
+    ${verlofHerinnering(mid) ? `<div class="melding" style="margin-top:8px">${verlofHerinnering(mid)}</div>` : ''}
     <div class="klein" style="color:var(--cream-dim);margin-top:6px">Schatting volgens de horeca-cao (5× je weekuren per jaar). Je loonstrook is leidend.</div>
   </div>`;
 }
@@ -1952,6 +1963,10 @@ window.afwezigVenster = soort => {
 function verlofHerbereken(){
   if (!$('aUren')) return;
   const mid = $('aWie')?.value || S.ik.id;
+  const toon = heeftVerlof(mid);
+  $('aUren').closest('.veld').style.display = toon ? '' : 'none';
+  $('aSaldo').style.display = toon ? '' : 'none';
+  if (!toon) { $('aUren').value = ''; return; }
   $('aUren').value = verlofVoorstel(mid, $('aVan').value, $('aTot').value);
   const v = S.verlof[mid];
   $('aSaldo').textContent = v ? `Nog ${saldoTekst(mid)} over.${urenPerDag(mid) ? '' : ' Vul zelf het aantal uren in dat je normaal zou werken.'}` : '';
@@ -1978,7 +1993,7 @@ window.afwezigOpslaan = async soort => {
 window.vakantie = async (id, status) => {
   const a = S.afwezig.find(x => x.id === id);
   const upd = { status };
-  if (status === 'goedgekeurd' && a) {
+  if (status === 'goedgekeurd' && a && heeftVerlof(a.medewerker_id)) {
     const voorstel = a.vakantie_uren ?? verlofVoorstel(a.medewerker_id, a.van, a.tot);
     const antwoord = prompt(`Hoeveel vakantie-uren gaan er bij ${naam(a.medewerker_id)} af?\n(Saldo nu: ${saldoTekst(a.medewerker_id) || 'onbekend'})`, voorstel === '' ? '' : String(voorstel));
     if (antwoord === null) return;
@@ -2185,6 +2200,8 @@ function contractMeldingen(){
         ? `${m.voornaam} is op ${datumMooi(ymd(jaar))} een jaar oproepkracht. Je moet dan een aanbod doen voor vaste uren (gemiddelde van het afgelopen jaar).`
         : `${m.voornaam} is langer dan een jaar oproepkracht. Heb je al een aanbod gedaan voor vaste uren?`, rood: d < 0 });
     }
+    const vh = verlofHerinnering(m.id);
+    if (vh) uit.push({ m, t: `${m.voornaam} heeft nog ${saldoTekst(m.id)} vakantie over. Laat het vóór 31 december inplannen.` });
   }
   return uit;
 }
