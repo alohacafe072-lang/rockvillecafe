@@ -101,12 +101,14 @@ section { padding:100px 40px; max-width:1200px; margin:0 auto; }
 .pillar-title { font-family:'Oswald',sans-serif; font-weight:600; font-size:0.8rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--amber-glow); margin-bottom:8px; }
 .pillar p { font-size:0.86rem; color:var(--cream-dim); line-height:1.55; }
 
-/* SFEERBAND */
-.sfeerband { position:relative; min-height:clamp(320px,52vw,560px); display:flex; align-items:flex-start; justify-content:center; text-align:center; padding:clamp(48px,9vw,120px) 24px 60px; background:url('foto-bar.webp') center 40% / cover no-repeat; margin-top:60px; }
-.sfeerband::before { content:''; position:absolute; inset:0; background:linear-gradient(180deg, var(--navy) 0%, rgba(13,13,31,0.35) 22%, rgba(30,10,60,0.45) 60%, var(--navy) 100%); }
-.sfeerband p { position:relative; font-family:'Bebas Neue',sans-serif; font-size:clamp(2rem,6vw,4.4rem); line-height:1.05; letter-spacing:0.04em; color:var(--amber-glow); text-shadow:0 2px 24px rgba(0,0,0,0.85), 0 0 2px rgba(0,0,0,0.9); max-width:900px; }
 /* MENU */
-#menu-section { padding-top:100px; }
+#menu-section { position:relative; max-width:none; margin-top:60px; padding:clamp(90px,11vw,150px) 40px clamp(80px,10vw,130px); background:url('foto-bar.webp') center 40% / cover no-repeat; }
+#menu-section::before { content:''; position:absolute; inset:0; background:linear-gradient(180deg, var(--navy) 0%, rgba(13,13,31,0.55) 20%, rgba(25,10,55,0.62) 55%, rgba(13,13,31,0.7) 80%, var(--navy) 100%); }
+#menu-section > * { position:relative; }
+#menu-section .section-title, #menu-section .section-label { text-shadow:0 2px 16px rgba(0,0,0,0.9); }
+#menu-section .kaart-knop { background:rgba(14,14,34,0.72); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); border-color:rgba(168,85,247,0.45); }
+#menu-section .kaart-knop:hover { background:var(--purple); }
+@media (max-width:800px) { #menu-section { padding:80px 20px 70px; } }
 .kaart-knoppen { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; max-width:1000px; margin:0 auto; }
 .kaart-knop { display:flex; flex-direction:column; align-items:center; text-align:center; gap:6px; padding:28px 16px; background:var(--dark); border:1px solid rgba(107,33,214,0.35); text-decoration:none; transition:all 0.2s; }
 .kaart-knop:hover { background:var(--purple); border-color:var(--purple); transform:translateY(-2px); }
@@ -478,9 +480,6 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
   </div>
 </section>
 
-<div class="sfeerband" role="img" aria-label="Volle bar in Rockville Café, gezien vanachter de tap">
-  <p>For those about to Rock…<br>We serve you!</p>
-</div>
 
 <!-- MENU -->
 <section id="menu-section">
