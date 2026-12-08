@@ -11,7 +11,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://www.rockvillecafe.nl">
 <link rel="canonical" href="https://www.rockvillecafe.nl">
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@300;400;600&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@300;400;600&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&family=Permanent+Marker&display=swap" rel="stylesheet">
 <style>
 :root {
   --black: #08080f;
@@ -82,6 +82,15 @@ section { padding:100px 40px; max-width:1200px; margin:0 auto; }
 #over-ons { padding-top:120px; }
 .over-ons-inner { max-width:760px; margin:0 auto; text-align:center; }
 .over-ons-inner p { color:var(--cream); margin-bottom:20px; font-size:1.05rem; line-height:1.85; text-align:left; }
+.fotomuur { max-width:1040px; margin:56px auto 0; display:grid; grid-template-columns:repeat(3,1fr); gap:34px 30px; padding:0 10px; }
+.polaroid { margin:0; align-self:start; background:#f3efe6; padding:12px 12px 0; box-shadow:0 10px 28px rgba(0,0,0,0.55); transform:rotate(var(--r,0deg)); transition:transform 0.25s ease, box-shadow 0.25s ease; position:relative; }
+.polaroid::before { content:''; position:absolute; top:-12px; left:50%; width:92px; height:26px; margin-left:-46px; background:rgba(235,225,200,0.55); transform:rotate(var(--t,-3deg)); box-shadow:0 1px 3px rgba(0,0,0,0.25); }
+.polaroid img { display:block; width:100%; height:auto; aspect-ratio:1; object-fit:cover; filter:saturate(1.05) contrast(1.03); }
+.polaroid figcaption { font-family:'Permanent Marker',cursive; color:#2a2235; font-size:1.15rem; text-align:center; padding:10px 4px 14px; line-height:1.2; }
+.polaroid:hover { transform:rotate(0deg) scale(1.04); box-shadow:0 16px 40px rgba(0,0,0,0.7); z-index:2; }
+.polaroid.groot { grid-column:span 2; grid-row:span 2; }
+@media (max-width:800px) { .fotomuur { grid-template-columns:1fr 1fr; gap:24px 18px; margin-top:40px; } .polaroid { padding:8px 8px 0; } .polaroid figcaption { font-size:0.95rem; padding:8px 2px 10px; } .polaroid.groot { grid-row:auto; } .polaroid:last-child { grid-column:1 / -1; justify-self:center; width:56%; } }
+@media (prefers-reduced-motion:reduce) { .polaroid { transition:none; } }
 .over-ons-inner p:first-of-type::first-letter { font-family:'Bebas Neue',sans-serif; font-size:3.8rem; line-height:0.8; float:left; margin-right:8px; color:var(--amber-glow); }
 .agenda-btn { display:inline-flex; align-items:center; gap:10px; margin-top:12px; background:transparent; border:1px solid var(--purple); color:var(--purple-glow); font-family:'Oswald',sans-serif; font-weight:400; font-size:0.82rem; letter-spacing:0.2em; text-transform:uppercase; text-decoration:none; padding:13px 30px; transition:all 0.25s; clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%); }
 .agenda-btn:hover { background:var(--purple); color:var(--white); }
@@ -92,6 +101,10 @@ section { padding:100px 40px; max-width:1200px; margin:0 auto; }
 .pillar-title { font-family:'Oswald',sans-serif; font-weight:600; font-size:0.8rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--amber-glow); margin-bottom:8px; }
 .pillar p { font-size:0.86rem; color:var(--cream-dim); line-height:1.55; }
 
+/* SFEERBAND */
+.sfeerband { position:relative; min-height:clamp(320px,52vw,560px); display:flex; align-items:flex-start; justify-content:center; text-align:center; padding:clamp(48px,9vw,120px) 24px 60px; background:url('foto-bar.webp') center 40% / cover no-repeat; margin-top:60px; }
+.sfeerband::before { content:''; position:absolute; inset:0; background:linear-gradient(180deg, var(--navy) 0%, rgba(13,13,31,0.35) 22%, rgba(30,10,60,0.45) 60%, var(--navy) 100%); }
+.sfeerband p { position:relative; font-family:'Bebas Neue',sans-serif; font-size:clamp(2rem,6vw,4.4rem); line-height:1.05; letter-spacing:0.04em; color:var(--amber-glow); text-shadow:0 2px 24px rgba(0,0,0,0.85), 0 0 2px rgba(0,0,0,0.9); max-width:900px; }
 /* MENU */
 #menu-section { padding-top:100px; }
 .kaart-knoppen { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; max-width:1000px; margin:0 auto; }
@@ -455,9 +468,19 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
     <p>Onze bar is gevuld met zorgvuldig geselecteerde speciaalbieren en creatieve cocktails — de perfecte match met onze menukaart. Die bestaat uit sappige Angus-burgers, wings en luxe <em>'Haute Friture'</em> bar snacks om te delen.</p>
     <p>Wat Rockville echt uniek maakt, is onze bomvolle agenda. Van fanatieke pooltoernooien en breinbrekende pub & muziekquizzen tot meezingen tijdens onze tweewekelijkse karaoke en genieten van rauwe livemuziek — er is altijd een reden om langs te komen. Pak een keu, kies een bordspel, of claim je plekje op ons terras op de brug. Rockville wacht.</p>
   </div>
+  <div class="fotomuur">
+    <figure class="polaroid groot" style="--r:-1.2deg;--t:2deg"><img src="foto-feest.webp" alt="Volle zaal in Rockville Café met discobal en drums aan het plafond" loading="lazy" style="object-position:center 45%"><figcaption>Zaterdag. Volle bak.</figcaption></figure>
+    <figure class="polaroid" style="--r:2.5deg;--t:-4deg"><img src="foto-neon.webp" alt="Band speelt op het podium onder een roze neonbord" loading="lazy" style="object-position:center 42%"><figcaption>Live onder het neon</figcaption></figure>
+    <figure class="polaroid" style="--r:-2.8deg;--t:3deg"><img src="foto-tap.webp" alt="Barmedewerker tapt een biertje" loading="lazy" style="object-position:center 40%"><figcaption>Vers van de tap</figcaption></figure>
+    <figure class="polaroid" style="--r:1.8deg;--t:-2deg"><img src="foto-pool.webp" alt="Gast mikt aan de rode pooltafel" loading="lazy" style="object-position:center 55%"><figcaption>Pooltje?</figcaption></figure>
+    <figure class="polaroid" style="--r:-1.6deg;--t:4deg"><img src="foto-bordspel.webp" alt="Vrienden lachen tijdens een bordspel" loading="lazy" style="object-position:center 30%"><figcaption>Bordspel-drama</figcaption></figure>
+    <figure class="polaroid" style="--r:2.2deg;--t:-3deg"><img src="foto-proost.webp" alt="Twee vriendinnen proosten met speciaalbier" loading="lazy" style="object-position:center 45%"><figcaption>Proost!</figcaption></figure>
+  </div>
 </section>
 
-<div class="section-divider"></div>
+<div class="sfeerband" role="img" aria-label="Volle bar in Rockville Café, gezien vanachter de tap">
+  <p>For those about to Rock…<br>We serve you!</p>
+</div>
 
 <!-- MENU -->
 <section id="menu-section">
