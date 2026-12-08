@@ -153,7 +153,13 @@ section { padding:100px 40px; max-width:1200px; margin:0 auto; }
 
 /* NIEUWS */
 #nieuws-section { padding-top:100px; }
-.behold-wrap { margin-bottom:48px; }
+.behold-wrap { margin:0; }
+.social-grid { display:grid; grid-template-columns:minmax(0,420px) minmax(0,1fr); gap:56px; align-items:center; max-width:1000px; margin:0 auto; }
+.social-tekst { text-align:center; }
+.social-tekst .section-title { text-align:inherit; }
+.social-tekst .section-label { justify-content:center; }
+.social-tekst .social-btns { flex-direction:column; align-items:center; }
+@media (max-width:800px) { .social-grid { grid-template-columns:1fr; gap:32px; } .social-tekst { text-align:center; } .social-tekst .section-label { justify-content:center; } .social-tekst .social-btns { align-items:center; } }
 .nieuws-social { background:var(--dark); border:1px solid rgba(107,33,214,0.15); padding:44px; text-align:center; }
 .nieuws-social h3 { font-family:'Bebas Neue',sans-serif; font-size:2rem; color:var(--white); margin-bottom:10px; }
 .nieuws-social p { color:var(--cream-dim); margin-bottom:28px; }
@@ -475,7 +481,6 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
   <ul class="nav-links" id="navLinks">
     <li><a href="#over-ons">Over ons</a></li>
     <li><a href="#menu-section">Menu</a></li>
-    <li><a href="#nieuws-section">Nieuws</a></li>
     <li><a href="#agenda-section">Agenda</a></li>
     <li><a href="#reserveren-section">Reserveren</a></li>
   </ul>
@@ -504,7 +509,7 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
     <p class="hero-subtitle">Stay up to date with us</p>
     <p class="hero-slogan">For those about to Rock... We serve you!</p>
     <p class="hero-tagline">Jouw huiskamer mét een flinke dosis rock-'n-roll</p>
-    <a href="#nieuws-section" class="hero-cta">📰 Bekijk ons laatste nieuws</a>
+    <a href="#agenda-section" class="hero-cta">📅 Bekijk de agenda</a>
   </div>
   <div class="hero-scroll"><span>Scroll</span><div class="scroll-line"></div></div>
 </div>
@@ -544,23 +549,6 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
 
 <div class="section-divider"></div>
 
-<!-- NIEUWS -->
-<section id="nieuws-section">
-  <p class="section-label">Laatste nieuws & events</p>
-  <h2 class="section-title">Nieuws</h2>
-  <div class="behold-wrap">
-    <behold-widget feed-id="rIDl73NoXWAcHZKQKjSt"></behold-widget>
-    <script>
-      (() => {
-        const d=document,s=d.createElement("script");s.type="module";
-        s.src="https://w.behold.so/widget.js";d.head.append(s);
-      })();
-    </script>
-  </div>
-</section>
-
-<div class="section-divider"></div>
-
 <!-- AGENDA -->
 <section id="agenda-section">
   <p class="section-label">Events</p>
@@ -587,7 +575,7 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
       <div class="event-meta">Om de week · Donderdag · 21:00</div>
       <div class="event-volgende" hidden></div>
       <p class="event-desc">Pak de mic en schitter! Gewoon binnenlopen, geen reservering nodig. De data kondigen we aan op Instagram.</p>
-      <a href="#nieuws-section" class="event-link">📸 Data op Instagram →</a>
+      <a href="#social-section" class="event-link">📸 Data op Instagram →</a>
     </div>
     <div class="event-card" data-type="live">
       <img class="event-foto" src="foto-neon.webp" alt="Band op het podium onder een roze neonbord" loading="lazy" style="object-position:center 45%">
@@ -596,8 +584,8 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
       <div class="event-name">Live Muziek</div>
       <div class="event-meta">Regelmatig · Vanaf 22:00</div>
       <div class="event-volgende" hidden></div>
-      <p class="event-desc">Rauwe livemuziek op wisselende avonden. Bekijk ons laatste nieuws voor de aankondigingen!</p>
-      <a href="#nieuws-section" class="event-link">📸 Data op Instagram →</a>
+      <p class="event-desc">Rauwe livemuziek op wisselende avonden. Volg ons op Instagram voor de aankondigingen!</p>
+      <a href="#social-section" class="event-link">📸 Data op Instagram →</a>
     </div>
     <div class="event-card" data-type="pool">
       <img class="event-foto" src="event-pool.webp" alt="Gast mikt aan de pooltafel" loading="lazy" style="object-position:center 45%">
@@ -607,7 +595,7 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
       <div class="event-meta">Wisselende data</div>
       <div class="event-volgende" hidden></div>
       <p class="event-desc">Pak een keu en laat zien wat je kan. Iedereen welkom, van beginner tot pro! De data kondigen we aan op Instagram.</p>
-      <a href="#nieuws-section" class="event-link">📸 Data op Instagram →</a>
+      <a href="#social-section" class="event-link">📸 Data op Instagram →</a>
     </div>
     <div class="event-card" data-type="jam">
       <img class="event-foto" src="event-jam.webp" alt="Gitarist gaat los tijdens een jamsessie" loading="lazy" style="object-position:center 40%">
@@ -627,9 +615,6 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
       <div class="event-volgende" hidden></div>
       <p class="event-desc">Thema-avonden en bijzondere evenementen. Volg ons op social voor aankondigingen!</p>
     </div>
-  </div>
-  <div class="agenda-nieuws-link">
-    <a href="#nieuws-section">📰 Bekijk onze volledige agenda bij nieuws →</a>
   </div>
 
   <!-- Inschrijfformulier -->
@@ -692,9 +677,20 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
 
 <!-- SOCIAL SECTIE ONDERAAN -->
 <section id="social-section">
+  <div class="social-grid">
+  <div class="behold-wrap">
+    <behold-widget feed-id="rIDl73NoXWAcHZKQKjSt"></behold-widget>
+    <script>
+      (() => {
+        const d=document,s=d.createElement("script");s.type="module";
+        s.src="https://w.behold.so/widget.js";d.head.append(s);
+      })();
+    </script>
+  </div>
+  <div class="social-tekst">
   <p class="section-label">Blijf op de hoogte</p>
-  <h2 class="section-title">Volg ons op social</h2>
-  <p style="color:var(--cream-dim);margin-bottom:32px;">Mis niks — volg @rockvillecafe voor het laatste nieuws, events en sfeerbeelden.</p>
+  <h2 class="section-title">Volg ons @rockvillecafe</h2>
+  <p style="color:var(--cream-dim);margin-bottom:32px;">Onze nieuwste poster of de foto's van gisteravond. Mis niks: volg ons voor het laatste nieuws, events en sfeerbeelden.</p>
   <div class="social-btns">
     <a href="https://www.instagram.com/rockvillecafe/" target="_blank" class="social-btn social-btn-insta">
       <svg viewBox="0 0 24 24"><use href="#icon-instagram"/></svg>Instagram @rockvillecafe
@@ -705,6 +701,8 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
     <a href="https://www.tiktok.com/@rockvillecafe" target="_blank" class="social-btn social-btn-tt">
       <svg viewBox="0 0 24 24"><use href="#icon-tiktok"/></svg>TikTok @rockvillecafe
     </a>
+  </div>
+  </div>
   </div>
 </section>
 
