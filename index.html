@@ -148,7 +148,7 @@ section { padding:100px 40px; max-width:1200px; margin:0 auto; }
 #specials-section { padding-top:80px; }
 .specials-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:2px; }
 .special-card { background:var(--dark); border:1px solid rgba(107,33,214,0.12); padding:32px 28px; position:relative; overflow:hidden; transition:all 0.3s; text-align:center; }
-.special-card::before { content:'★ SPECIAL'; position:absolute; top:16px; right:-28px; background:var(--amber); color:var(--black); font-family:'Oswald',sans-serif; font-size:0.6rem; letter-spacing:0.2em; padding:4px 40px; transform:rotate(45deg); }
+.special-card::before { content:'SPECIAL'; position:absolute; top:16px; right:-28px; background:var(--amber); color:var(--black); font-family:'Oswald',sans-serif; font-size:0.6rem; letter-spacing:0.2em; padding:4px 40px; transform:rotate(45deg); }
 .special-card:hover { border-color:rgba(107,33,214,0.4); transform:translateY(-3px); }
 .special-icon { font-size:2rem; margin-bottom:14px; display:block; }
 .special-label { font-family:'Oswald',sans-serif; font-weight:300; font-size:0.68rem; letter-spacing:0.3em; text-transform:uppercase; color:var(--purple-glow); margin-bottom:6px; }
@@ -514,7 +514,7 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
     <p class="hero-subtitle">Stay up to date with us</p>
     <p class="hero-slogan">For those about to Rock... We serve you!</p>
     <p class="hero-tagline">Jouw huiskamer mét een flinke dosis rock-'n-roll</p>
-    <a href="#agenda-section" class="hero-cta">📅 Bekijk de agenda</a>
+    <a href="#agenda-section" class="hero-cta">Bekijk de agenda</a>
   </div>
   <div class="hero-scroll"><span>Scroll</span><div class="scroll-line"></div></div>
 </div>
@@ -550,7 +550,7 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
     <a class="kaart-knop" href="rockville-cocktailkaart.pdf" target="_blank" rel="noopener"><span class="kaart-nm">Cocktailkaart</span><span class="kaart-sub">Cocktails, rocktails &amp; spritz</span></a>
     <a class="kaart-knop" href="rockville-rockcity-op-de-tap.pdf" target="_blank" rel="noopener"><span class="kaart-nm">Rock City op de tap</span><span class="kaart-sub">Onze bieren van de tap</span></a>
   </div>
-  <div class="reserveer-wrap"><a href="#reserveren-section" class="reserveer-knop">🍽️ &nbsp;Reserveer een tafel</a></div>
+  <div class="reserveer-wrap"><a href="#reserveren-section" class="reserveer-knop">&nbsp;Reserveer een tafel</a></div>
 </section>
 
 <div class="section-divider"></div>
@@ -598,47 +598,42 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
   <div class="events-grid">
     <div class="event-card" data-type="quiz">
       <img class="event-foto" src="event-quiz.webp" alt="Quizmaster met microfoon voor het scherm met de muziekronde" loading="lazy" style="object-position:center 35%">
-      <span class="event-icon">🧠🎵</span>
       <div class="event-badge">Tweewekelijks</div>
       <div class="event-name">Pub & Muziekquiz</div>
       <div class="event-meta">Wo & Do · Om de week · 20:00</div>
       <div class="event-volgende" hidden></div>
       <p class="event-desc">Pubquiz op woensdag, Muziekquiz op donderdag.<br>Zie datums in ons inschrijfformulier.<br>Teams van max. 5 personen.</p>
-      <button class="event-signup-btn" onclick="document.getElementById('signup-form').scrollIntoView({behavior:'smooth',block:'center'})">✍️ Inschrijven</button>
+      <button class="event-signup-btn" onclick="document.getElementById('signup-form').scrollIntoView({behavior:'smooth',block:'center'})">Inschrijven</button>
     </div>
     <div class="event-card" data-type="karaoke">
       <img class="event-foto" src="event-karaoke.webp?v=2" alt="Twee vrouwen zingen samen karaoke onder de vlaggetjes" loading="lazy" style="object-position:center 45%">
-      <span class="event-icon">🎤</span>
       <div class="event-badge">Tweewekelijks · Donderdag</div>
       <div class="event-name">Karaoke</div>
       <div class="event-meta">Om de week · Donderdag · 21:00</div>
       <div class="event-volgende" hidden></div>
       <p class="event-desc">Pak de mic en schitter! Gewoon binnenlopen, geen reservering nodig. De data kondigen we aan op Instagram.</p>
-      <a href="#social-section" class="event-link">📸 Data op Instagram →</a>
+      <a href="#social-section" class="event-link">Data op Instagram →</a>
     </div>
     <div class="event-card" data-type="live">
       <img class="event-foto" src="foto-neon.webp" alt="Band op het podium onder een roze neonbord" loading="lazy" style="object-position:center 45%">
-      <span class="event-icon">🎸</span>
       <div class="event-badge">Wisselend</div>
       <div class="event-name">Live Muziek</div>
       <div class="event-meta">Regelmatig · Vanaf 22:00</div>
       <div class="event-volgende" hidden></div>
       <p class="event-desc">Rauwe livemuziek op wisselende avonden. Volg ons op Instagram voor de aankondigingen!</p>
-      <a href="#social-section" class="event-link">📸 Data op Instagram →</a>
+      <a href="#social-section" class="event-link">Data op Instagram →</a>
     </div>
     <div class="event-card" data-type="pool">
       <img class="event-foto" src="event-pool.webp" alt="Gast mikt aan de pooltafel" loading="lazy" style="object-position:center 45%">
-      <span class="event-icon">🎱</span>
       <div class="event-badge">Regelmatig</div>
       <div class="event-name">Pool Tournament</div>
       <div class="event-meta">Wisselende data</div>
       <div class="event-volgende" hidden></div>
       <p class="event-desc">Pak een keu en laat zien wat je kan. Iedereen welkom, van beginner tot pro! De data kondigen we aan op Instagram.</p>
-      <a href="#social-section" class="event-link">📸 Data op Instagram →</a>
+      <a href="#social-section" class="event-link">Data op Instagram →</a>
     </div>
     <div class="event-card" data-type="jam">
       <img class="event-foto" src="event-jam.webp" alt="Gitarist gaat los tijdens een jamsessie" loading="lazy" style="object-position:center 40%">
-      <span class="event-icon">🎶</span>
       <div class="event-badge">Wisselend</div>
       <div class="event-name">Jam Sessions</div>
       <div class="event-meta">Wisselende data</div>
@@ -647,7 +642,6 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
     </div>
     <div class="event-card" data-type="feest">
       <img class="event-foto" src="event-feest.webp" alt="Groep vrienden maakt rock-handjes" loading="lazy" style="object-position:center 50%">
-      <span class="event-icon">🎉</span>
       <div class="event-badge">Speciale avonden</div>
       <div class="event-name">Let's Party!</div>
       <div class="event-meta">Speciale gelegenheden</div>
@@ -809,8 +803,7 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
       <p style="color:var(--cream-dim);font-size:0.78rem;font-family:'Oswald',sans-serif;font-weight:300;letter-spacing:0.1em;">© 2026 Rockville Café · Alkmaar · rockvillecafe.nl</p>
       <p style="color:var(--cream-dim);font-size:0.78rem;font-family:'Oswald',sans-serif;font-weight:300;letter-spacing:0.1em;">
-        <a href="#" onclick="showPrivacy(event)" style="color:var(--purple-glow);text-decoration:none;">Privacy statement</a> · For those about to Rock 🤘
-      </p>
+        <a href="#" onclick="showPrivacy(event)" style="color:var(--purple-glow);text-decoration:none;">Privacy statement</a> · For those about to Rock       </p>
     </div>
 
   </div>
@@ -823,7 +816,7 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
     <div class="kal-nav">
       <button type="button" id="kalVorige" aria-label="Vorige maand">‹</button>
       <button type="button" id="kalVolgende" aria-label="Volgende maand">›</button>
-      <button type="button" class="kal-sluit" aria-label="Sluiten" onclick="document.getElementById('kal').close()">✕</button>
+      <button type="button" class="kal-sluit" aria-label="Sluiten" onclick="document.getElementById('kal').close()">&times;</button>
     </div>
   </div>
   <div class="kal-raster" id="kalRaster"></div>
@@ -834,15 +827,15 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
 <!-- CHAT -->
 <div class="chat-widget">
   <div class="chat-panel" id="chatPanel">
-    <div class="chat-header"><span>💬 Rockville Assistent</span><button class="chat-close" id="chatClose">✕</button></div>
+    <div class="chat-header"><span>Rockville Assistent</span><button class="chat-close" id="chatClose" aria-label="Sluiten">&times;</button></div>
     <div class="chat-body">
       <p>Hé! Welkom bij Rockville Café. Heb je een vraag of wil je reserveren?</p>
-      <p class="chat-note">🤖 AI Agent Lisa komt binnenkort</p>
-      <a href="mailto:info.rockvillecafe@gmail.com?subject=Vraag%20via%20website" class="chat-email-btn">📧 Stuur een e-mail</a>
-      <a href="#reserveren-section" class="chat-reserve-btn" onclick="document.getElementById('chatPanel').classList.remove('open')">📋 Reservering maken</a>
+      <p class="chat-note">AI Agent Lisa komt binnenkort</p>
+      <a href="mailto:info.rockvillecafe@gmail.com?subject=Vraag%20via%20website" class="chat-email-btn">Stuur een e-mail</a>
+      <a href="#reserveren-section" class="chat-reserve-btn" onclick="document.getElementById('chatPanel').classList.remove('open')">Reservering maken</a>
     </div>
   </div>
-  <button class="chat-btn" id="chatBtn">💬</button>
+  <button class="chat-btn" id="chatBtn" aria-label="Stel een vraag"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg></button>
 </div>
 
 <script>
@@ -947,12 +940,12 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
     blok.innerHTML = tonen.map(x => {
       const dag = hoofd(mooi(x.datum));
       const reden = x.reden ? ` — ${esc(x.reden)}` : '';
-      if (x.soort === 'keuken_gesloten') return `<div>🍳 <strong>${dag}: keuken gesloten</strong>${reden}</div>`;
+      if (x.soort === 'keuken_gesloten') return `<div><strong>${dag}: keuken gesloten</strong>${reden}</div>`;
       if (x.soort === 'afwijkend') {
         const k = (x.keuken || []).length ? `, keuken ${esc(kTekst(x.keuken))}` : ', keuken gesloten';
         return `<div>⏰ <strong>${dag}: open ${hm(x.bar_van)}–${hm(x.bar_tot)}</strong>${k}${reden}</div>`;
       }
-      return `<div>🚫 <strong>${dag} gesloten</strong>${reden}</div>`;
+      return `<div><strong>${dag} gesloten</strong>${reden}</div>`;
     }).join('');
     if (tonen.every(x => x.soort !== 'gesloten')) blok.classList.add('amber');
     blok.hidden = false;
@@ -979,7 +972,7 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
   })();
 
   // ---- Agenda: events uit de team-app ----
-  const EV_IC = { quiz:'🧠', live:'🎸', besloten:'🔒', overig:'⭐' };
+  const EV_IC = {};
   const DAGKORT_L = ['Zo','Ma','Di','Wo','Do','Vr','Za'];
   const MAAND_K = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
   // Welk vast event is dit? (op soort en titel)
@@ -1021,9 +1014,9 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
       if (blok && komend.length) {
         blok.innerHTML = '<h3>Binnenkort</h3>' + komend.map(e => {
           const [y,m,d] = e.datum.split('-').map(Number); const dt = new Date(y, m-1, d);
-          const knop = e.soort === 'quiz' ? `<button class="komend-knop" onclick="quizKies('${e.id}')">✍️ Inschrijven</button>` : '';
+          const knop = e.soort === 'quiz' ? `<button class="komend-knop" onclick="quizKies('${e.id}')">Inschrijven</button>` : '';
           return `<div class="komend"><div class="komend-datum"><span class="d">${d}</span><span class="m">${DAGKORT_L[dt.getDay()]} ${MAAND_K[m-1]}</span></div>
-            <div class="komend-info"><div class="komend-naam">${EV_IC[e.soort] || '⭐'} ${esc(e.titel)}</div><div class="komend-meta">${tijdTxt(e)}</div>${e.omschrijving ? `<div class="komend-oms">${esc(e.omschrijving)}</div>` : ''}</div>${knop}</div>`;
+            <div class="komend-info"><div class="komend-naam">${esc(e.titel)}</div><div class="komend-meta">${tijdTxt(e)}</div>${e.omschrijving ? `<div class="komend-oms">${esc(e.omschrijving)}</div>` : ''}</div>${knop}</div>`;
         }).join('');
         blok.hidden = false;
       }
@@ -1267,10 +1260,10 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
 <!-- COOKIE BALK -->
 <div id="cookiebar" style="position:fixed;bottom:0;left:0;right:0;z-index:9999;background:rgba(12,12,28,0.97);border-top:1px solid rgba(107,33,214,0.35);padding:16px 40px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;backdrop-filter:blur(10px);">
   <p style="font-family:'Oswald',sans-serif;font-size:0.78rem;letter-spacing:0.1em;color:var(--cream-dim);margin:0;">
-    🍪 Wij gebruiken cookies voor Google Fonts en onze Instagram feed. Geen tracking, geen advertenties.
+    Wij gebruiken cookies voor Google Fonts en onze Instagram feed. Geen tracking, geen advertenties.
     <a href="#" onclick="togglePrivacy(event)" style="color:var(--purple-glow);margin-left:8px;">Meer info →</a>
   </p>
-  <button onclick="acceptCookies()" style="background:var(--purple);color:var(--white);font-family:'Oswald',sans-serif;font-weight:600;font-size:0.78rem;letter-spacing:0.2em;text-transform:uppercase;border:none;padding:10px 28px;cursor:pointer;white-space:nowrap;clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);flex-shrink:0;">Akkoord ✓</button>
+  <button onclick="acceptCookies()" style="background:var(--purple);color:var(--white);font-family:'Oswald',sans-serif;font-weight:600;font-size:0.78rem;letter-spacing:0.2em;text-transform:uppercase;border:none;padding:10px 28px;cursor:pointer;white-space:nowrap;clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);flex-shrink:0;">Akkoord </button>
 </div>
 
 <script>
