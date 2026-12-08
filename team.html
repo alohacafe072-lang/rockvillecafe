@@ -1737,8 +1737,7 @@ window.eventVenster = (id, datum) => {
     </div>
     <label class="veld"><span>Verwacht aantal gasten</span><input type="number" min="0" id="eGasten" value="${e?.verwacht_gasten ?? ''}"></label>
     <label class="veld"><span>Notitie voor het personeel (intern)</span><input id="eNotitie" value="${esc(e?.notitie_personeel)}" placeholder="Bijv. tafels in quizopstelling, extra man achter de bar"></label>
-    <label class="vink"><input type="checkbox" id="eWeb" ${e ? (e.op_website ? 'checked' : '') : 'checked'}> <span>Op de website zetten (agenda, en bij een quiz ook het inschrijfformulier)</span></label>
-    <label class="vink"><input type="checkbox" id="eGoogle" ${e ? '' : 'checked'}> <span>${e ? 'Nu (opnieuw) op Google zetten' : 'Ook als post op ons Google-profiel zetten'}</span></label>
+    <label class="vink"><input type="checkbox" id="eWeb" ${e ? (e.op_website ? 'checked' : '') : 'checked'}> <span>Op de website zetten (agenda, en bij een quiz ook het inschrijfformulier). Komt 10 dagen van tevoren ook vanzelf op Google.</span></label>
     <label class="veld" id="eOmsVeld"><span>Tekst voor gasten op de website (optioneel)</span><input id="eOms" value="${esc(e?.omschrijving)}" placeholder="Bijv. Teams van max. 5 personen. Inschrijven via de website."></label>
     <div class="knoppen">
       <button class="knop" onclick="eventOpslaan('${id || ''}')">Opslaan</button>
@@ -1761,18 +1760,9 @@ window.eventOpslaan = async id => {
     omschrijving: leeg($('eOms').value.trim())
   };
   if (!rij.titel || !rij.datum) return toast('Vul een titel en datum in.', true);
-  const naarGoogle = $('eGoogle')?.checked && rij.op_website;
-  const { data: opgeslagen, error } = id ? await db.from('events').update(rij).eq('id', id).select('id').single() : await db.from('events').insert(rij).select('id').single();
+  const { error } = id ? await db.from('events').update(rij).eq('id', id) : await db.from('events').insert(rij);
   if (error) return toast(foutmelding(error), true);
-  sluitVenster();
-  if (naarGoogle && opgeslagen?.id) {
-    toast('Event opgeslagen, wordt op Google gezet…');
-    try {
-      const { data: { session } } = await db.auth.getSession();
-      const r = await fetch('/api/google-event', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ id: opgeslagen.id }) });
-      toast(r.ok ? 'Event opgeslagen en naar Google gestuurd' : 'Opgeslagen, maar Google-post mislukte', !r.ok);
-    } catch (e) { toast('Opgeslagen, maar Google-post mislukte', true); }
-  } else toast('Event opgeslagen');
+  sluitVenster(); toast('Event opgeslagen');
   laadAlles();
 };
 window.eventWeg = async id => {
