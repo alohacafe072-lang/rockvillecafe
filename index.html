@@ -94,6 +94,8 @@ section { padding:100px 40px; max-width:1200px; margin:0 auto; }
 .polaroid.groot { grid-column:span 2; grid-row:span 2; }
 @media (max-width:800px) { .fotomuur { grid-template-columns:1fr 1fr; gap:24px 18px; margin-top:40px; } .polaroid { padding:8px 8px 0; } .polaroid figcaption { font-size:0.95rem; padding:8px 2px 10px; } .polaroid.groot { grid-row:auto; } .polaroid:last-child { grid-column:1 / -1; justify-self:center; width:56%; } }
 @media (prefers-reduced-motion:reduce) { .polaroid { transition:none; } }
+.over-ons-inner p.verhaal-groet { font-style:italic; color:var(--cream-dim); margin-top:28px; }
+.over-ons-inner p.verhaal-groet span { font-family:'Permanent Marker',cursive; font-style:normal; font-size:1.35rem; color:var(--amber-glow); }
 .over-ons-inner p:first-of-type::first-letter { font-family:'Bebas Neue',sans-serif; font-size:3.8rem; line-height:0.8; float:left; margin-right:8px; color:var(--amber-glow); }
 .agenda-btn { display:inline-flex; align-items:center; gap:10px; margin-top:12px; background:transparent; border:1px solid var(--purple); color:var(--purple-glow); font-family:'Oswald',sans-serif; font-weight:400; font-size:0.82rem; letter-spacing:0.2em; text-transform:uppercase; text-decoration:none; padding:13px 30px; transition:all 0.25s; clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%); }
 .agenda-btn:hover { background:var(--purple); color:var(--white); }
@@ -522,9 +524,10 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
   <div class="over-ons-inner">
     <p class="section-label">Over ons</p>
     <h2 class="section-title">Het verhaal</h2>
-    <p>Welkom bij Rockville Café, het alternatieve rock-café aan het historische Verdronkenoord in Alkmaar. Rockville is geen doorsnee café — het is een plek die leeft. Een plek waar je binnenloopt voor een goed gesprek aan de bar, maar blijft hangen vanwege de gezellige vibe en een soundtrack die je nergens anders hoort.</p>
-    <p>Onze bar is gevuld met zorgvuldig geselecteerde speciaalbieren en creatieve cocktails — de perfecte match met onze menukaart. Die bestaat uit sappige Angus-burgers, wings en luxe <em>'Haute Friture'</em> bar snacks om te delen.</p>
-    <p>Wat Rockville echt uniek maakt, is onze bomvolle agenda. Van fanatieke pooltoernooien en breinbrekende pub & muziekquizzen tot meezingen tijdens onze tweewekelijkse karaoke en genieten van rauwe livemuziek — er is altijd een reden om langs te komen. Pak een keu, kies een bordspel, of claim je plekje op ons terras op de brug. Rockville wacht.</p>
+    <p>Welkom bij Rockville, het alternatieve rockcafé aan het historische Verdronkenoord in Alkmaar. Een plek waar je binnenloopt voor een goed gesprek aan de bar, maar blijft hangen vanwege de gezellige sfeer en muziek die je nergens anders in het Alkmaarse uitgaansleven hoort. Van indie tot metal, wij draaien het allemaal.</p>
+    <p>Onze bar is gevuld met zorgvuldig geselecteerde speciaalbieren en creatieve cocktails, de perfecte match met onze menukaart. Die bestaat uit sappige Angus-burgers, wings en heerlijke bar snacks.</p>
+    <p>Wat Rockville echt uniek maakt, is onze bomvolle agenda. Van fanatieke pooltoernooien en breinbrekende pub &amp; muziekquizzen tot meezingen tijdens onze tweewekelijkse karaoke en genieten van rauwe livemuziek; er is altijd een reden om langs te komen. Pak een keu, kies een bordspel, of claim je plekje op ons terras op de brug.</p>
+    <p class="verhaal-groet">Hopelijk tot snel!<br><span>Team Rockville</span></p>
   </div>
   <div class="fotomuur">
     <figure class="polaroid groot" style="--r:-1.2deg;--t:2deg"><img src="foto-feest.webp" alt="Volle zaal in Rockville Café met discobal en drums aan het plafond" loading="lazy" style="object-position:center 45%"><figcaption>Zaterdag. Volle bak.</figcaption></figure>
