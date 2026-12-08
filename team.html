@@ -703,6 +703,8 @@ function tekenRooster(){
     h += `${schakel}<div class="uren-blok"><div class="uren-rij"><div>Mijn uren</div><div>${tekst}</div></div></div>`;
   }
 
+  if (S.beheer) h += `<div class="plus-rij" style="margin-bottom:10px"><button class="plus" onclick="nieuwsVenster()">+ Nieuwtje voor Google</button></div>`;
+
   // Dagen
   for (let i = 0; i < 7; i++) {
     const dag = plusDagen(ws, i), ds = ymd(dag);
@@ -1749,6 +1751,37 @@ document.addEventListener('change', ev => {
   if (ev.target && ev.target.id === 'eSoort' && $('eWeb')) $('eWeb').checked = ev.target.value !== 'besloten';
   if (ev.target && ev.target.id === 'eWeb' && $('eOmsVeld')) $('eOmsVeld').classList.toggle('verborgen', !ev.target.checked);
 });
+// ============ NIEUWTJE VOOR GOOGLE ============
+// Kort bericht zonder datum (bijv. nieuw bier op de tap). Gaat meteen als update op het Google-profiel.
+window.nieuwsVenster = () => {
+  venster(`
+    <h3>Nieuwtje voor Google</h3>
+    <p style="font-size:0.92rem;margin-bottom:12px">Voor iets zonder datum, zoals een nieuw bier op de tap of een nieuwe cocktail. Het komt meteen op Google en is voor iedereen zichtbaar. Een avond met een datum zet je als event in het rooster; die komt 10 dagen van tevoren vanzelf op Google.</p>
+    <label class="veld"><span>Bericht *</span><textarea id="nTekst" rows="5" maxlength="1400" placeholder="Bijv. Nieuw op de tap: Brewdog Elvis Juice. Fris, citrusachtig en lekker hoppig. Kom proeven!"></textarea></label>
+    <label class="veld"><span>Foto</span><select id="nFoto">
+      <option value="overig">Sfeer in de zaak</option><option value="live">Livemuziek</option><option value="karaoke">Karaoke</option>
+      <option value="quiz">Quiz</option><option value="pool">Pool</option><option value="jam">Jamsessie</option><option value="feest">Feest</option>
+    </select></label>
+    <div class="knoppen">
+      <button class="knop" id="nKnop" onclick="nieuwsPlaatsen()">Op Google zetten</button>
+      <button class="knop licht" onclick="sluitVenster()">Annuleren</button>
+    </div>`);
+};
+window.nieuwsPlaatsen = async () => {
+  const tekst = $('nTekst').value.trim();
+  if (tekst.length < 10) return toast('Schrijf iets meer (minstens 10 tekens).', true);
+  if (!confirm('Dit bericht nu openbaar op Google zetten?')) return;
+  const knop = $('nKnop'); knop.disabled = true; knop.textContent = 'Bezig…';
+  try {
+    const { data: { session } } = await db.auth.getSession();
+    const r = await fetch('/api/google-nieuws', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ tekst, foto: $('nFoto').value }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.fout || 'Er ging iets mis.');
+    sluitVenster(); toast('Staat op Google! Het kan een paar minuten duren voor je het ziet.');
+  } catch (e) {
+    toast(e.message, true); knop.disabled = false; knop.textContent = 'Op Google zetten';
+  }
+};
 window.eventOpslaan = async id => {
   const leeg = v => v === '' ? null : v;
   const rij = {

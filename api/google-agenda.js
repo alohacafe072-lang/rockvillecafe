@@ -49,7 +49,7 @@ export default async function handler(req, res) {
   }
   const vandaag = ymd(new Date());
   const tot = ymd(new Date(Date.now() + DAGEN_VOORUIT * 86400000));
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/events?select=id,titel,datum,begintijd,eindtijd,soort,omschrijving&datum=gte.${vandaag}&datum=lte.${tot}&order=datum,begintijd`, {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/events?select=id,titel,datum,begintijd,eindtijd,soort,omschrijving&op_website=eq.true&datum=gte.${vandaag}&datum=lte.${tot}&order=datum,begintijd`, {
     headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }
   });
   if (!r.ok) return res.status(502).json({ fout: 'Database niet bereikbaar' });
