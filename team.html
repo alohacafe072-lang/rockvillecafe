@@ -1422,7 +1422,7 @@ const regelNaam = r => { const p = productVan(r.product_id); return p ? p.naam :
 const regelEenheid = r => productVan(r.product_id)?.eenheid || '';
 const regelLev = r => productVan(r.product_id)?.leverancier || 'Leverancier nog onbekend';
 const AFDELING = { bar: 'Bar', keuken: 'Keuken', schoonmaak: 'Schoonmaak & disposables' };
-const GROEP_VOLGORDE = ['Tap','Bier fles & blik','Wijn','Sterke drank','Cocktails','Fris','Koffie & thee','Bar','Sauzen','Frituur & snacks','Burgers','Groente & toppings','Kaas','Disposables','Schoonmaak'];
+const GROEP_VOLGORDE = ['Tap','Bier fles & blik','Wijn','Sterke drank','Cocktails','Fris','Koffie & thee','Bar','Glaswerk','Sauzen','Frituur & snacks','Burgers','Groente & toppings','Kaas','Disposables','Schoonmaak'];
 const groepNr = g => { const i = GROEP_VOLGORDE.indexOf(g); return i < 0 ? 99 : i; };
 const nogOnderweg = r => Number(r.aantal) - Number(r.geleverd_aantal || 0);
 const aantalTekst = n => String(Number(n)).replace('.', ',');
@@ -1524,15 +1524,17 @@ window.bestelAfdeling = a => { S.bestelAfdeling = a; $('productLijst').innerHTML
 window.bestelZoek = v => { S.bestelZoek = v; $('productLijst').innerHTML = productLijstHtml(); };
 window.bestelVenster = pid => {
   const p = pid ? productVan(pid) : null;
+  const tank = /tank/i.test(p?.eenheid || '');   // tankbier: per 100 liter, standaard 500
+  const stap = tank ? 100 : 1, start = tank ? 500 : 1;
   venster(`
     <h3>${p ? esc(p.naam) : 'Iets anders bestellen'}</h3>
     ${p ? `<p class="klein" style="color:var(--cream-dim);margin-bottom:10px">${esc(p.eenheid || '')}${p.leverancier ? ' · ' + esc(p.leverancier) : ''}</p>`
         : `<label class="veld"><span>Wat moet er besteld worden?</span><input id="bTekst" placeholder="Bijv. limoenen, rietjes"></label>`}
     <label class="veld"><span>Aantal${p?.eenheid ? ' (' + esc(p.eenheid) + ')' : ''}</span>
       <div class="rij" style="align-items:center">
-        <button class="knop licht" style="flex:0 0 52px" onclick="$('bAantal').value=Math.max(1,(+$('bAantal').value||1)-1)">−</button>
-        <input type="number" id="bAantal" value="1" min="1" step="1" inputmode="numeric" style="text-align:center;font-size:1.3rem">
-        <button class="knop licht" style="flex:0 0 52px" onclick="$('bAantal').value=(+$('bAantal').value||0)+1">+</button>
+        <button class="knop licht" style="flex:0 0 52px" onclick="$('bAantal').value=Math.max(${stap},(+$('bAantal').value||${stap})-${stap})">−</button>
+        <input type="number" id="bAantal" value="${start}" min="1" step="${stap}" inputmode="numeric" style="text-align:center;font-size:1.3rem">
+        <button class="knop licht" style="flex:0 0 52px" onclick="$('bAantal').value=(+$('bAantal').value||0)+${stap}">+</button>
       </div></label>
     <label class="veld"><span>Opmerking (optioneel)</span><input id="bNotitie" placeholder="Bijv. bijna op, voor de quiz"></label>
     <div class="knoppen">
