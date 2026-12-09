@@ -1622,12 +1622,12 @@ const tijdKort = t => new Date(t).toLocaleString('nl-NL', { weekday: 'short', da
 
 function tekenBestellen(){
   let h = '';
-  const aanvraagBlok = () => `<div class="sub-kop"${S.beheer ? '' : ' style="margin-top:0"'}>Iets bestellen</div>
+  const aanvraagBlok = () => `<div class="sub-kop" style="margin-top:0">Iets bestellen</div>
     <input type="search" placeholder="Zoek product…" value="${esc(S.bestelZoek)}" oninput="bestelZoek(this.value)" id="bestelZoekVeld" style="margin-bottom:8px">
     <div id="productLijst">${productLijstHtml()}</div>
     <button class="knop licht vol" style="margin-top:8px" onclick="bestelVenster(null)">+ Iets anders (staat niet in de lijst)</button>
     ${S.beheer ? `<button class="knop licht vol" style="margin-top:8px" onclick="productenBeheer()">Producten beheren</button>` : ''}`;
-  if (!S.beheer) h += aanvraagBlok();
+  h += aanvraagBlok();   // zoeken/bestellen altijd bovenaan
   const groep = (lijst) => { const g = {}; for (const r of lijst) (g[regelLev(r)] ||= []).push(r); return Object.entries(g).sort((a, b) => a[0].localeCompare(b[0])); };
   const regel = (r, knoppen) => `<div class="kaart">
       <div class="boven"><span class="titel">${aantalTekst(r.aantal)}× ${esc(regelNaam(r))}${regelEenheid(r) ? ` <small class="kleur-grijs">${esc(regelEenheid(r))}</small>` : ''}</span></div>
@@ -1642,7 +1642,7 @@ function tekenBestellen(){
 
   // 1. Gevraagd (te bestellen)
   const gevraagd = S.bestel.filter(r => r.status === 'gevraagd');
-  h += `<div class="sub-kop"${S.beheer ? ' style="margin-top:0"' : ''}>Op de bestellijst (${gevraagd.length})</div>`;
+  h += `<div class="sub-kop">Op de bestellijst (${gevraagd.length})</div>`;
   if (!gevraagd.length) h += `<div class="leeg">Er staat niets op de bestellijst.</div>`;
   for (const [lev, regels] of groep(gevraagd)) {
     h += `<div class="sectie">${esc(lev)}</div>`;
@@ -1679,7 +1679,6 @@ function tekenBestellen(){
   }
 
   // 4. Product aanvragen (beheer: onderaan)
-  if (S.beheer) h += aanvraagBlok();
 
   // 5. Recent geleverd
   const geleverd = S.bestel.filter(r => r.status === 'geleverd');
@@ -1696,6 +1695,8 @@ function productLijstHtml(){
   let h = '';
   if (!z) h += `<div class="rij" style="gap:6px;margin-bottom:8px">${Object.entries(AFDELING).map(([k, v]) =>
     `<button class="knop klein ${k === afd ? '' : 'licht'}" style="flex:1" onclick="bestelAfdeling('${k}')">${v.replace(' & disposables', '')}</button>`).join('')}</div>`;
+  if (!z && !S.bestelAlles) return h + `<button class="knop licht klein vol" onclick="bestelAlles(true)">Alle producten van ${AFDELING[afd].replace(' & disposables', '')} tonen</button>`;
+  if (!z) h += `<button class="knop licht klein vol" style="margin-bottom:6px" onclick="bestelAlles(false)">Lijst inklappen</button>`;
   const lijst = S.producten
     .filter(p => p.actief && (z ? (p.naam + ' ' + (p.groep || '') + ' ' + (p.leverancier || '')).toLowerCase().includes(z) : (p.afdeling || 'bar') === afd))
     .sort((a, b) => groepNr(a.groep) - groepNr(b.groep) || (a.groep || '').localeCompare(b.groep || '') || a.naam.localeCompare(b.naam));
@@ -1713,6 +1714,7 @@ function productLijstHtml(){
   }
   return h;
 }
+window.bestelAlles = v => { S.bestelAlles = v; $('productLijst').innerHTML = productLijstHtml(); };
 window.bestelAfdeling = a => { S.bestelAfdeling = a; $('productLijst').innerHTML = productLijstHtml(); };
 window.bestelZoek = v => { S.bestelZoek = v; $('productLijst').innerHTML = productLijstHtml(); };
 window.bestelVenster = pid => {
