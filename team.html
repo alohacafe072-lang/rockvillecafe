@@ -455,6 +455,8 @@ async function laadAlles(){
   S.ruil = (rl.data || []).filter(x => x.dienst);
   laadVerlof();
   if (S.beheer) {
+    const { data: ra } = await db.from('registratie_aftekening').select('*').order('week', { ascending: false }).limit(60);
+    S.aftekening = ra || [];
     const { data: bn } = await db.from('dienst_notities_beheer').select('*');
     S.beheerNotities = Object.fromEntries((bn || []).map(x => [x.dienst_id, x.tekst]));
     const { data: gb } = await db.from('gast_berichten').select('*').order('aangemaakt');
@@ -1352,7 +1354,14 @@ function tekenTaken(){
   if (!isHuidig) h += `<button class="knop licht klein vol" style="margin:-6px 0 14px" onclick="takenDag(0)">Naar vandaag</button>`;
   const afdNu = S.takenAfd || (keukenVandaag() ? 'keuken' : 'bar');
   h += `<div class="rij" style="gap:6px;margin-bottom:12px">${['bar','keuken'].map(a => `<button class="knop klein ${a === afdNu ? '' : 'licht'}" style="flex:1" onclick="takenAfd('${a}')">${a === 'bar' ? 'Bar' : 'Keuken'}</button>`).join('')}</div>`;
-  if (S.beheer) h += `<button class="knop licht klein vol" style="margin-bottom:12px" onclick="takenExport()">Registraties downloaden (voor NVWA/controle)</button>`;
+  if (S.beheer) {
+    // Wekelijkse controle (verificatie): vorige week nalopen en aftekenen
+    const vw = ymd(plusDagen(maandag(vanYmd(werkdag())), -7));
+    const af = (S.aftekening || []).find(x => x.week === vw && x.afdeling === afdNu);
+    h += af ? `<div class="melding" style="margin-bottom:12px">✓ Week ${weeknummer(vanYmd(vw))} (${afdNu}) gecontroleerd door ${esc(naam(af.medewerker_id))} · ${new Date(af.getekend_op).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>`
+      : vw >= TAKEN_START ? `<button class="knop vol" style="margin-bottom:8px" onclick="aftekenVenster('${vw}','${afdNu}')">Week ${weeknummer(vanYmd(vw))} controleren en aftekenen</button>` : '';
+    h += `<button class="knop licht klein vol" style="margin-bottom:12px" onclick="takenExport()">Registraties downloaden (voor NVWA/controle)</button>`;
+  }
   const magVinken = S.beheer || isHuidig;
   if (!magVinken) h += `<div class="melding paars">Afvinken kan alleen voor vandaag.</div>`;
 
@@ -1452,6 +1461,7 @@ window.takenExportMaak = async () => {
     db.from('taken_afgevinkt').select('*').gte('periode', vanRuim).lte('periode', tot).order('periode').order('afgevinkt_op')
   ]);
   if (error) { win.close(); return toast(foutmelding(error), true); }
+  const { data: aft } = await db.from('registratie_aftekening').select('*').gte('week', ymd(plusDagen(maandag(vanYmd(van)), 0))).lte('week', tot).order('week');
   const e = x => String(x ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const tijdNl = t => new Date(t).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const datumNl = d => vanYmd(d).toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
@@ -1500,10 +1510,51 @@ tr.fout td{background:#fde2e2}tr.leeg td{color:#888}.kop{display:flex;justify-co
 <div class="kop"><div><h1>Registraties voedselveiligheid &amp; schoonmaak</h1><div>Rockville Café · Verdronkenoord 121, 1811 BD Alkmaar</div><div class="klein">Werkwijze volgens de Hygiënecode voor de Horeca (KHN)</div></div>
 <div class="klein">Periode: ${datumNl(van)} t/m ${datumNl(tot)}<br>Gemaakt: ${new Date().toLocaleString('nl-NL')}<br>Door: ${e(naam(S.ik.id))}</div></div>
 <div class="samenvatting">Afwijkingen buiten de norm: <b>${afwijkingen}</b> (rood gemarkeerd, met genomen maatregel) · Niet ingevulde HACCP-controles: <b>${gemist}</b></div>
+<h2>Wekelijkse controle door leiding</h2>${(aft || []).filter(a => afd === 'alle' || a.afdeling === afd).length ? `<table><thead><tr><th>Week</th><th>Afdeling</th><th>Gecontroleerd door</th><th>Wanneer</th><th>Opmerking</th></tr></thead><tbody>${(aft || []).filter(a => afd === 'alle' || a.afdeling === afd).map(a => `<tr><td>Week ${weeknummer(vanYmd(a.week))}</td><td>${e(a.afdeling)}</td><td>${e(naam(a.medewerker_id))}</td><td>${new Date(a.getekend_op).toLocaleString('nl-NL')}</td><td>${e(a.opmerking)}</td></tr>`).join('')}</tbody></table>` : '<p class="klein">Nog geen weken afgetekend in deze periode.</p>'}
 <button class="knop" onclick="window.print()" style="padding:8px 14px;font-size:11pt;margin-bottom:10px">Opslaan als PDF / afdrukken</button>
 ${html}</body></html>`);
   win.document.close();
   sluitVenster();
+};
+// Wekelijkse aftekening door eigenaar/manager
+async function registratieTelling(van, tot, afd){
+  const [{ data: lijsten }, { data: taken }, { data: vinken }] = await Promise.all([
+    db.from('takenlijsten').select('*').eq('actief', true), db.from('taken').select('*').eq('actief', true),
+    db.from('taken_afgevinkt').select('*').gte('periode', ymd(new Date(vanYmd(van).getFullYear(), vanYmd(van).getMonth(), 1))).lte('periode', tot)]);
+  let afwijkingen = [], gemist = 0, gedaan = 0;
+  for (const l of (lijsten || []).filter(l => (l.afdeling || 'bar') === afd)) {
+    const tk = (taken || []).filter(t => t.lijst_id === l.id && !t.kop);
+    const per = [];
+    for (let d = vanYmd(van); ymd(d) <= tot; d = plusDagen(d, 1)) {
+      if (l.frequentie === 'dagelijks' || (l.frequentie === 'weekdag' && d.getDay() === l.weekdag)) per.push(ymd(d));
+    }
+    if (l.frequentie === 'wekelijks') per.push(van);
+    for (const p of per) for (const t of tk) {
+      const v = (vinken || []).find(x => x.taak_id === t.id && x.periode === p);
+      if (!v) { gemist++; continue; }
+      gedaan++;
+      if (v.waarde != null && !binnenNorm(t, v.waarde)) afwijkingen.push(`${datumMooi(p)}: ${t.tekst.split(':')[0]} ${graden(v.waarde)}${v.opmerking ? ' – ' + v.opmerking : ''}`);
+    }
+  }
+  return { afwijkingen, gemist, gedaan };
+}
+window.aftekenVenster = async (week, afd) => {
+  venster(`<h3>Week ${weeknummer(vanYmd(week))} controleren</h3><div class="leeg">Registraties ophalen…</div>`);
+  const zo = ymd(plusDagen(vanYmd(week), 6));
+  const r = await registratieTelling(week, zo, afd);
+  venster(`<h3>Week ${weeknummer(vanYmd(week))} controleren (${afd})</h3>
+    <p style="font-size:0.92rem;margin-bottom:10px">${datumMooi(week)} t/m ${datumMooi(zo)}</p>
+    <div class="uren-blok"><div class="uren-rij"><div>Ingevuld</div><div>${r.gedaan}</div></div>
+      <div class="uren-rij"><div>Niet ingevuld</div><div class="${r.gemist ? 'kleur-oranje' : ''}">${r.gemist}</div></div>
+      <div class="uren-rij"><div>Buiten de norm</div><div class="${r.afwijkingen.length ? 'kleur-rood' : 'kleur-groen'}">${r.afwijkingen.length}</div></div></div>
+    ${r.afwijkingen.length ? `<div class="melding" style="margin-top:10px;font-size:0.88rem">${r.afwijkingen.map(esc).join('<br>')}</div>` : ''}
+    <label class="veld" style="margin-top:10px"><span>Opmerking / afspraak (optioneel)</span><input id="aOpm" placeholder="Bijv. vriezer laten nakijken, team herinnerd aan opstartlijst"></label>
+    <div class="knoppen"><button class="knop ok" onclick="aftekenen('${week}','${afd}')">Gecontroleerd, aftekenen</button><button class="knop licht" onclick="sluitVenster()">Later</button></div>`);
+};
+window.aftekenen = async (week, afd) => {
+  const { data, error } = await db.from('registratie_aftekening').insert({ week, afdeling: afd, opmerking: $('aOpm').value.trim() || null }).select().single();
+  if (error) return toast(error.code === '23505' ? 'Deze week is al afgetekend.' : foutmelding(error), true);
+  (S.aftekening ||= []).unshift(data); sluitVenster(); toast('Afgetekend'); teken();
 };
 window.takenAfd = a => { S.takenAfd = a; S.lijstOpen = {}; teken(); };
 // Temperatuur (of opmerking) invullen bij een HACCP-taak
