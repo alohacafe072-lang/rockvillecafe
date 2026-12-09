@@ -1840,9 +1840,9 @@ function productenBeheerLijst(){
   const z = (S.pbZoek || '').trim().toLowerCase();
   const rij = p => `<div class="taak" onclick="productVenster('${p.id}')"><div class="tk">${esc(p.naam)}${p.eenheid ? ` <span class="kleur-grijs">· ${esc(p.eenheid)}</span>` : ''}${!p.actief ? ' <span class="etiket afgezegd">uit</span>' : ''}<small style="color:var(--cream-dim)">${esc(p.leverancier || 'Geen leverancier')}${p.streef ? ` · normaal ${aantalTekst(p.streef)}` : ''}</small></div></div>`;
   const lijst = S.producten.filter(p => !z || (p.naam + ' ' + (p.groep || '') + ' ' + (p.leverancier || '')).toLowerCase().includes(z))
-    .sort((a, b) => Object.keys(AFDELING).indexOf(a.afdeling) - Object.keys(AFDELING).indexOf(b.afdeling) || groepNr(a.groep) - groepNr(b.groep) || a.naam.localeCompare(b.naam));
+    .sort((a, b) => (a.actief === false) - (b.actief === false) || Object.keys(AFDELING).indexOf(a.afdeling) - Object.keys(AFDELING).indexOf(b.afdeling) || groepNr(a.groep) - groepNr(b.groep) || a.naam.localeCompare(b.naam));
   let html = '', kop = null;
-  for (const p of lijst) { const k = `${AFDELING[p.afdeling] || 'Bar'} · ${p.groep || 'Overig'}`; if (k !== kop) { html += `<div class="sectie">${esc(k)}</div>`; kop = k; } html += rij(p); }
+  for (const p of lijst) { const k = p.actief === false ? 'Uitgezet (niet meer in het assortiment)' : `${AFDELING[p.afdeling] || 'Bar'} · ${p.groep || 'Overig'}`; if (k !== kop) { html += `<div class="sectie">${esc(k)}</div>`; kop = k; } html += rij(p); }
   return html || '<div class="leeg">Niets gevonden.</div>';
 }
 window.pbZoek = v => { S.pbZoek = v; $('pbLijst').innerHTML = productenBeheerLijst(); };
