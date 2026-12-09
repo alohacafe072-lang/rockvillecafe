@@ -1654,6 +1654,7 @@ function tekenBestellen(){
         k.push(`<button class="knop nee klein" onclick="bestelStatus('${r.id}','niet_leverbaar')">Niet leverbaar</button>`);
         k.push(`<button class="knop licht klein" onclick="bestelAantal('${r.id}')">Aantal</button>`);
       }
+      k.push(`<button class="knop licht klein" onclick="bestelZelf('${r.id}')">Zelf gehaald</button>`);
       if (S.beheer || r.gevraagd_door === S.ik.id) k.push(`<button class="knop licht klein x" onclick="bestelWeg('${r.id}')">✕</button>`);
       h += regel(r, k.join(''));
     }
@@ -1758,6 +1759,25 @@ window.bestelGeleverd = async ids => {
     if (error) { toast(foutmelding(error), true); break; }
   }
   toast('Geleverd afgevinkt'); laadAlles();
+};
+window.bestelZelf = id => {
+  const r = S.bestel.find(x => x.id === id);
+  venster(`<h3>${esc(regelNaam(r))} zelf gehaald</h3>
+    <p style="font-size:0.92rem;margin-bottom:12px">Er staan er ${aantalTekst(r.aantal)} op de bestellijst. Hoeveel heb je zelf gehaald? De rest blijft op de lijst en wordt woensdag besteld.</p>
+    <div class="rij" style="align-items:center;margin-bottom:12px">
+      <button class="knop licht" style="flex:0 0 52px" onclick="$('zAantal').value=Math.max(1,(+$('zAantal').value||1)-1)">−</button>
+      <input type="number" id="zAantal" value="${aantalTekst(r.aantal)}" min="1" inputmode="numeric" style="text-align:center;font-size:1.3rem">
+      <button class="knop licht" style="flex:0 0 52px" onclick="$('zAantal').value=(+$('zAantal').value||0)+1">+</button>
+    </div>
+    <div class="knoppen"><button class="knop ok" onclick="bestelZelfOpslaan('${id}')">Opslaan</button><button class="knop licht" onclick="sluitVenster()">Annuleren</button></div>`);
+};
+window.bestelZelfOpslaan = async id => {
+  const n = parseFloat(String($('zAantal').value).replace(',', '.'));
+  if (!(n > 0)) return toast('Vul een aantal in.', true);
+  const r = S.bestel.find(x => x.id === id);
+  const { error } = await db.rpc('bestel_zelf_gehaald', { p_id: id, p_aantal: n });
+  if (error) return toast(foutmelding(error), true);
+  sluitVenster(); toast(n >= Number(r.aantal) ? 'Afgevinkt als zelf gehaald' : `${aantalTekst(n)} zelf gehaald, ${aantalTekst(Number(r.aantal) - n)} blijft op de lijst`); laadAlles();
 };
 window.bestelDeels = id => {
   const r = S.bestel.find(x => x.id === id);
