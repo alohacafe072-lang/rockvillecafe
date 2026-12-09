@@ -1420,7 +1420,7 @@ window.vink = async (taakId, periode) => {
   const vk = vinkVan(taakId, periode);
   if (vk && vk.medewerker_id !== S.ik.id && !S.beheer) return toast(`Afgevinkt door ${naam(vk.medewerker_id)}. Alleen die persoon kan het terugzetten.`, true);
   const taak = S.taken.find(t => t.id === taakId);
-  if (!vk && taak && (taak.meting === 'temp' || /opmerking/i.test(taak.tekst))) return meetVenster(taak, periode);
+  if (!vk && taak && (taak.meting === 'temp' || taak.meting === 'temp_opt' || /opmerking/i.test(taak.tekst))) return meetVenster(taak, periode);
   vinkBezig = true;
   let res;
   if (vk) {
@@ -1577,10 +1577,11 @@ window.meetVenster = (t, periode) => {
   const norm = t.norm_min != null && t.norm_max != null ? `tussen ${graden(t.norm_min)} en ${graden(t.norm_max)}`
     : t.norm_max != null ? `${graden(t.norm_max)} of kouder` : t.norm_min != null ? `${graden(t.norm_min)} of warmer` : '';
   venster(`<h3>${esc(t.tekst)}</h3>
-    ${t.meting === 'temp' ? `<label class="veld"><span>Gemeten temperatuur (°C)${norm ? ' · norm ' + norm : ''}</span>
+    ${t.meting === 'temp_opt' ? `<p style="font-size:0.92rem;margin-bottom:10px">Lees het display af. Klopt het (${norm})? Tik dan gewoon op Opslaan. Wijkt het af, vul dan de temperatuur in.</p>` : ''}
+    ${t.meting === 'temp' || t.meting === 'temp_opt' ? `<label class="veld"><span>${t.meting === 'temp_opt' ? 'Temperatuur (alleen bij afwijking)' : 'Gemeten temperatuur (°C)' + (norm ? ' · norm ' + norm : '')}</span>
       <input id="mWaarde" type="text" inputmode="decimal" placeholder="Bijv. 4 of -19" style="font-size:1.4rem;text-align:center" oninput="meetCheck('${t.id}')"></label>
       <div id="mAfwijking" class="melding verborgen" style="border-color:var(--rood-licht)"><b>Buiten de norm.</b> ${esc(t.bij_afwijking || 'Neem maatregelen en schrijf op wat je hebt gedaan.')}</div>` : ''}
-    <label class="veld"><span id="mOpmLabel">Opmerking (optioneel)</span><input id="mOpm" placeholder="${t.meting === 'temp' ? 'Bijv. producten verplaatst, monteur gebeld' : 'Bijv. geleegd op 12 december'}"></label>
+    <label class="veld"><span id="mOpmLabel">Opmerking (optioneel)</span><input id="mOpm" placeholder="${t.meting ? 'Bijv. producten verplaatst, monteur gebeld' : 'Bijv. geleegd op 12 december'}"></label>
     <div class="knoppen"><button class="knop ok" onclick="meetOpslaan('${t.id}','${periode}')">Opslaan</button><button class="knop licht" onclick="sluitVenster()">Annuleren</button></div>`);
   setTimeout(() => $('mWaarde')?.focus(), 50);
 };
@@ -1593,7 +1594,8 @@ window.meetCheck = id => {
 window.meetOpslaan = async (id, periode) => {
   const t = S.taken.find(x => x.id === id);
   const rij = { taak_id: id, periode, medewerker_id: S.ik.id, opmerking: $('mOpm').value.trim() || null };
-  if (t.meting === 'temp') {
+  const leeg = !($('mWaarde')?.value || '').trim();
+  if (t.meting === 'temp' || (t.meting === 'temp_opt' && !leeg)) {
     const w = parseFloat(($('mWaarde').value || '').replace(',', '.').replace('−', '-'));
     if (isNaN(w) || w < -40 || w > 250) return toast('Vul een geldige temperatuur in.', true);
     if (!binnenNorm(t, w) && !rij.opmerking) return toast('Buiten de norm: schrijf op wat je hebt gedaan.', true);
