@@ -1719,10 +1719,15 @@ window.bestelVenster = pid => {
   const p = pid ? productVan(pid) : null;
   const tank = /tank/i.test(p?.eenheid || '');   // tankbier: per 100 liter, standaard 500
   const stap = tank ? 100 : 1, start = tank ? 500 : 1;
+  // Streefvoorraad: "normaal hebben we er 14" -> medewerker telt wat er staat, app rekent aan tot het streefaantal
+  const open = p ? S.bestel.filter(r => r.product_id === p.id && (r.status === 'gevraagd' || r.status === 'besteld')).reduce((t, r) => t + (r.status === 'besteld' ? nogOnderweg(r) : Number(r.aantal)), 0) : 0;
+  const streefBlok = p?.streef ? `<div class="melding paars" style="margin-bottom:10px">Normaal hebben we er <b>${aantalTekst(p.streef)}</b>${open ? `, en er ${open === 1 ? 'staat' : 'staan'} er al <b>${aantalTekst(open)}</b> op de lijst of onderweg` : ''}.</div>
+    <label class="veld"><span>Hoeveel staan er nog?</span><input type="number" id="bTel" min="0" inputmode="numeric" placeholder="Tel en vul in" style="text-align:center;font-size:1.3rem" oninput="bestelTel(${Number(p.streef)}, ${open})"></label>` : '';
   venster(`
     <h3>${p ? esc(p.naam) : 'Iets anders bestellen'}</h3>
     ${p ? `<p class="klein" style="color:var(--cream-dim);margin-bottom:10px">${esc(p.eenheid || '')}${p.leverancier ? ' · ' + esc(p.leverancier) : ''}</p>`
         : `<label class="veld"><span>Wat moet er besteld worden?</span><input id="bTekst" placeholder="Bijv. limoenen, rietjes"></label>`}
+    ${streefBlok}
     <label class="veld"><span>Aantal${p?.eenheid ? ' (' + esc(p.eenheid) + ')' : ''}</span>
       <div class="rij" style="align-items:center">
         <button class="knop licht" style="flex:0 0 52px" onclick="$('bAantal').value=Math.max(${stap},(+$('bAantal').value||${stap})-${stap})">−</button>
@@ -1735,12 +1740,17 @@ window.bestelVenster = pid => {
       <button class="knop licht" onclick="sluitVenster()">Annuleren</button>
     </div>`);
 };
+window.bestelTel = (streef, open) => {
+  const n = parseFloat(String($('bTel').value).replace(',', '.'));
+  if (isNaN(n)) return;
+  $('bAantal').value = Math.max(0, streef - n - open);
+};
 window.$ = $;
 window.bestelOpslaan = async pid => {
   const aantal = parseFloat(String($('bAantal').value).replace(',', '.'));
   const tekst = pid ? null : $('bTekst').value.trim();
   if (!pid && !tekst) return toast('Vul in wat er besteld moet worden.', true);
-  if (!(aantal > 0)) return toast('Vul een aantal in.', true);
+  if (!(aantal > 0)) return toast($('bTel')?.value ? 'Er staan er genoeg, niets nodig.' : 'Vul een aantal in.', true);
   const { error } = await db.rpc('bestel_aanvragen', { p_product: pid, p_tekst: tekst, p_aantal: aantal, p_notitie: $('bNotitie').value });
   if (error) return toast(foutmelding(error), true);
   sluitVenster(); toast('Op de bestellijst gezet'); laadAlles();
@@ -1831,6 +1841,7 @@ window.productVenster = id => {
   const levs = [...new Set(S.producten.map(x => x.leverancier).filter(Boolean))];
   venster(`<h3>${p ? 'Product wijzigen' : 'Product toevoegen'}</h3>
     <label class="veld"><span>Naam *</span><input id="pNaam" value="${esc(p?.naam)}"></label>
+    <label class="veld"><span>Normaal op voorraad (streefaantal, optioneel)</span><input id="pStreef" type="number" min="0" inputmode="numeric" value="${p?.streef ?? ''}" placeholder="Bijv. 14"></label>
     <label class="veld"><span>Eenheid</span><input id="pEenheid" value="${esc(p?.eenheid)}" placeholder="Bijv. krat, fust, fles, doos"></label>
     <label class="veld"><span>Afdeling</span><select id="pAfd">${Object.entries(AFDELING).map(([k, v]) => `<option value="${k}" ${(p?.afdeling || S.bestelAfdeling || 'bar') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <label class="veld"><span>Groep</span><input id="pGroep" value="${esc(p?.groep)}" list="groepLijst" placeholder="Bijv. Sauzen, Fris"><datalist id="groepLijst">${[...new Set(S.producten.map(x => x.groep).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join('')}</datalist></label>
@@ -1839,7 +1850,7 @@ window.productVenster = id => {
     <div class="knoppen"><button class="knop" onclick="productOpslaan('${id || ''}')">Opslaan</button><button class="knop licht" onclick="productenBeheer()">Terug</button></div>`);
 };
 window.productOpslaan = async id => {
-  const rij = { naam: $('pNaam').value.trim(), eenheid: $('pEenheid').value.trim() || null, leverancier: $('pLev').value.trim() || null, afdeling: $('pAfd').value, groep: $('pGroep').value.trim() || null };
+  const rij = { naam: $('pNaam').value.trim(), eenheid: $('pEenheid').value.trim() || null, leverancier: $('pLev').value.trim() || null, afdeling: $('pAfd').value, groep: $('pGroep').value.trim() || null, streef: $('pStreef').value === '' ? null : Number($('pStreef').value) };
   if ($('pActief')) rij.actief = $('pActief').checked;
   if (!rij.naam) return toast('Vul een naam in.', true);
   const { error } = id ? await db.from('producten').update(rij).eq('id', id) : await db.from('producten').insert(rij);
