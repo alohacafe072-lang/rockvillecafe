@@ -1498,7 +1498,10 @@ function tekenBestellen(){
 }
 function productLijstHtml(){
   const z = S.bestelZoek.trim().toLowerCase();
-  const afd = S.bestelAfdeling || (S.ik.rol === 'kok' ? 'keuken' : 'bar');
+  // Wie vandaag (werkdag) op een keukendienst staat, krijgt eerst de keukenlijst te zien
+  const keukenVandaag = () => S.diensten.some(d => d.medewerker_id === S.ik.id && d.datum === werkdag()
+    && !['geweigerd','afgezegd'].includes(d.status) && /keuken/i.test(S.types.find(t => t.id === d.diensttype_id)?.naam || ''));
+  const afd = S.bestelAfdeling || (keukenVandaag() ? 'keuken' : 'bar');
   if (!S.producten.length) return `<div class="leeg">Nog geen producten ingevoerd.</div>`;
   let h = '';
   if (!z) h += `<div class="rij" style="gap:6px;margin-bottom:8px">${Object.entries(AFDELING).map(([k, v]) =>
