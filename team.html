@@ -1461,6 +1461,7 @@ window.takenExportMaak = async () => {
     db.from('taken_afgevinkt').select('*').gte('periode', vanRuim).lte('periode', tot).order('periode').order('afgevinkt_op')
   ]);
   if (error) { win.close(); return toast(foutmelding(error), true); }
+  await laadSluitingen(van, tot);
   const { data: aft } = await db.from('registratie_aftekening').select('*').gte('week', ymd(plusDagen(maandag(vanYmd(van)), 0))).lte('week', tot).order('week');
   const e = x => String(x ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const tijdNl = t => new Date(t).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -1487,6 +1488,7 @@ window.takenExportMaak = async () => {
     for (const per of perioden) {
       const vk = vinken.filter(v => v.periode === per && tk.some(t => t.id === v.taak_id));
       if (!vk.length && !haccp) continue;
+      if (!vk.length && (l.frequentie === 'dagelijks' || l.frequentie === 'weekdag') && dichtOp(per, l.afdeling || 'bar')) { html += `<p class="klein">${datumNl(per)}: ${(l.afdeling || 'bar') === 'keuken' ? 'keuken' : 'zaak'} gesloten.</p>`; iets = true; continue; }
       iets = true;
       const label = l.frequentie === 'wekelijks' ? `Week ${weeknummer(vanYmd(per))} (vanaf ${datumNl(per)})` : l.frequentie === 'maandelijks' ? `${MAANDEN_VOL[vanYmd(per).getMonth()]} ${vanYmd(per).getFullYear()}` : datumNl(per);
       html += `<table><thead><tr><th colspan="5">${label}</th></tr><tr><th>Taak</th><th>Gemeten</th><th>Norm</th><th>Wie / wanneer</th><th>Opmerking / maatregel</th></tr></thead><tbody>`;
@@ -1517,7 +1519,18 @@ ${html}</body></html>`);
   sluitVenster();
 };
 // Wekelijkse aftekening door eigenaar/manager
+// Was de zaak (bar) of de keuken op deze dag dicht? Dan hoeven de dagelijkse lijsten niet ingevuld te zijn.
+function dichtOp(ds, afd){
+  const t = dagTijden(ds);
+  return t.gesloten || (afd === 'keuken' && !(t.keuken || []).length);
+}
+async function laadSluitingen(van, tot){
+  const { data } = await db.from('sluitingen').select('*').gte('datum', van).lte('datum', tot);
+  const ids = new Set(S.sluitingen.map(x => x.id));
+  for (const x of data || []) if (!ids.has(x.id)) S.sluitingen.push(x);
+}
 async function registratieTelling(van, tot, afd){
+  await laadSluitingen(van, tot);
   const [{ data: lijsten }, { data: taken }, { data: vinken }] = await Promise.all([
     db.from('takenlijsten').select('*').eq('actief', true), db.from('taken').select('*').eq('actief', true),
     db.from('taken_afgevinkt').select('*').gte('periode', ymd(new Date(vanYmd(van).getFullYear(), vanYmd(van).getMonth(), 1))).lte('periode', tot)]);
@@ -1526,7 +1539,7 @@ async function registratieTelling(van, tot, afd){
     const tk = (taken || []).filter(t => t.lijst_id === l.id && !t.kop);
     const per = [];
     for (let d = vanYmd(van); ymd(d) <= tot; d = plusDagen(d, 1)) {
-      if (l.frequentie === 'dagelijks' || (l.frequentie === 'weekdag' && d.getDay() === l.weekdag)) per.push(ymd(d));
+      if ((l.frequentie === 'dagelijks' || (l.frequentie === 'weekdag' && d.getDay() === l.weekdag)) && !dichtOp(ymd(d), afd)) per.push(ymd(d));
     }
     if (l.frequentie === 'wekelijks') per.push(van);
     for (const p of per) for (const t of tk) {
