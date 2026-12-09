@@ -1279,6 +1279,13 @@ window.dienstAfzeggen = async id => {
 // ============ TAKEN ============
 // Een werkdag loopt door tot 07:00 de volgende ochtend (afsluiten na middernacht hoort bij de avond ervoor)
 function werkdag(){ const n = new Date(); if (n.getHours() < 7) n.setDate(n.getDate() - 1); return ymd(n); }
+// Wie vandaag (werkdag) op een keukendienst staat, krijgt eerst de keukenlijsten te zien
+function keukenVandaag(){
+  return S.diensten.some(d => d.medewerker_id === S.ik.id && d.datum === werkdag()
+    && !['geweigerd','afgezegd'].includes(d.status) && /keuken/i.test(S.types.find(t => t.id === d.diensttype_id)?.naam || ''));
+}
+const graden = n => String(Number(n)).replace('.', ',') + ' °C';
+const binnenNorm = (t, w) => (t.norm_min == null || Number(w) >= Number(t.norm_min)) && (t.norm_max == null || Number(w) <= Number(t.norm_max));
 function takenPeriodes(ds){
   const d = vanYmd(ds);
   return { dag: ds, week: ymd(maandag(d)), maand: ymd(new Date(d.getFullYear(), d.getMonth(), 1)),
@@ -1287,7 +1294,8 @@ function takenPeriodes(ds){
 function periodeVan(lijst, ds){ const p = takenPeriodes(ds); return lijst.frequentie === 'wekelijks' ? p.week : lijst.frequentie === 'maandelijks' ? p.maand : p.dag; }
 function lijstenOp(ds){
   const wd = vanYmd(ds).getDay();
-  return S.lijsten.filter(l => l.frequentie !== 'weekdag' || l.weekdag === wd || achterstallig(l, ds).taken.length);
+  const afd = S.takenAfd || (keukenVandaag() ? 'keuken' : 'bar');
+  return S.lijsten.filter(l => (l.afdeling || 'bar') === afd && (l.frequentie !== 'weekdag' || l.weekdag === wd || achterstallig(l, ds).taken.length));
 }
 function takenVan(lijst, ds){
   const wd = vanYmd(ds).getDay();
@@ -1316,7 +1324,7 @@ function achterstallig(lijst, ds){
   return { periode, taken: takenVan(lijst, ds).filter(t => !t.kop && !vinkVan(t.id, periode)) };
 }
 function afsluitStatus(ds){
-  const l = S.lijsten.find(x => x.frequentie === 'dagelijks'); if (!l) return '';
+  const l = S.lijsten.find(x => x.frequentie === 'dagelijks' && (x.afdeling || 'bar') === 'bar'); if (!l) return '';
   const v = voortgang(l, ds); if (!v.af) return ds < werkdag() ? '<span class="kleur-rood">⚠️ afsluitlijst leeg</span>' : '';
   // Wie sloot af en hoe laat: de laatste taak van de lijst ("Alles nagelopen en afgesloten")
   const slot = takenVan(l, ds).filter(t => !t.kop).slice(-1)[0];
@@ -1342,6 +1350,9 @@ function tekenTaken(){
     <button class="pijl" onclick="takenDag(1)">›</button>
   </div>`;
   if (!isHuidig) h += `<button class="knop licht klein vol" style="margin:-6px 0 14px" onclick="takenDag(0)">Naar vandaag</button>`;
+  const afdNu = S.takenAfd || (keukenVandaag() ? 'keuken' : 'bar');
+  h += `<div class="rij" style="gap:6px;margin-bottom:12px">${['bar','keuken'].map(a => `<button class="knop klein ${a === afdNu ? '' : 'licht'}" style="flex:1" onclick="takenAfd('${a}')">${a === 'bar' ? 'Bar' : 'Keuken'}</button>`).join('')}</div>`;
+  if (S.beheer) h += `<button class="knop licht klein vol" style="margin-bottom:12px" onclick="takenExport()">Registraties downloaden (voor NVWA/controle)</button>`;
   const magVinken = S.beheer || isHuidig;
   if (!magVinken) h += `<div class="melding paars">Afvinken kan alleen voor vandaag.</div>`;
 
@@ -1375,9 +1386,10 @@ function tekenTaken(){
         if (t.kop) { h += `<div class="taak kop${t.inspringen ? ' sub' : ''}"><div class="tk">${esc(t.tekst)}</div></div>`; continue; }
         const vk = vinkVan(t.id, per);
         const wie = vk ? `${esc(naam(vk.medewerker_id))} · ${new Date(vk.afgevinkt_op).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}${vk.periode !== ds || new Date(vk.afgevinkt_op).toDateString() !== d.toDateString() ? ' (' + new Date(vk.afgevinkt_op).toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' }) + ')' : ''}` : '';
+        const meetTxt = vk && vk.waarde != null ? `<b class="${binnenNorm(t, vk.waarde) ? 'kleur-groen' : 'kleur-rood'}">${graden(vk.waarde)}${binnenNorm(t, vk.waarde) ? '' : ' – buiten de norm'}</b> · ` : '';
         h += `<div class="taak${vk ? ' af' : ''}${t.inspringen ? ' sub' : ''}${magVinken ? '' : ' alleen-kijken'}" ${magVinken ? `onclick="vink('${t.id}','${per}')"` : ''}>
-          <div class="vak">${vk ? '✓' : ''}</div>
-          <div class="tk">${esc(t.tekst)}${t.alleen_op_weekdag != null ? ' <span class="etiket afgezegd">alleen ' + DAGEN[t.alleen_op_weekdag] + '</span>' : ''}${wie ? `<small>✓ ${wie}</small>` : ''}</div>
+          <div class="vak">${vk ? '✓' : t.meting === 'temp' ? '°' : ''}</div>
+          <div class="tk">${esc(t.tekst)}${t.alleen_op_weekdag != null ? ' <span class="etiket afgezegd">alleen ' + DAGEN[t.alleen_op_weekdag] + '</span>' : ''}${wie ? `<small>✓ ${meetTxt}${wie}${vk.opmerking ? ' · <i>' + esc(vk.opmerking) + '</i>' : ''}</small>` : ''}</div>
         </div>`;
       }
       h += `</div>`;
@@ -1398,6 +1410,8 @@ window.vink = async (taakId, periode) => {
   if (vinkBezig) return;
   const vk = vinkVan(taakId, periode);
   if (vk && vk.medewerker_id !== S.ik.id && !S.beheer) return toast(`Afgevinkt door ${naam(vk.medewerker_id)}. Alleen die persoon kan het terugzetten.`, true);
+  const taak = S.taken.find(t => t.id === taakId);
+  if (!vk && taak && (taak.meting === 'temp' || /opmerking/i.test(taak.tekst))) return meetVenster(taak, periode);
   vinkBezig = true;
   let res;
   if (vk) {
@@ -1413,6 +1427,116 @@ window.vink = async (taakId, periode) => {
   vinkBezig = false;
   if (res.error) { toast(res.error.code === '23505' ? 'Een collega heeft dit net afgevinkt.' : foutmelding(res.error), true); laadAlles(); return; }
   teken();
+};
+
+// ============ REGISTRATIES DOWNLOADEN (HACCP / controle) ============
+window.takenExport = () => {
+  const tot = werkdag(), van = ymd(plusDagen(vanYmd(tot), -27));
+  venster(`<h3>Registraties downloaden</h3>
+    <p style="font-size:0.92rem;margin-bottom:12px">Een overzicht van alle afgevinkte taken en gemeten temperaturen, met wie en wanneer. Je opent het en kiest dan "Opslaan als PDF" of "Afdrukken".</p>
+    <div class="rij"><label class="veld"><span>Van</span><input type="date" id="xVan" value="${van}"></label><label class="veld"><span>Tot en met</span><input type="date" id="xTot" value="${tot}"></label></div>
+    <label class="veld"><span>Welke lijsten</span><select id="xAfd"><option value="keuken">Keuken (HACCP)</option><option value="bar">Bar</option><option value="alle">Alles</option></select></label>
+    <div class="knoppen"><button class="knop" onclick="takenExportMaak()">Overzicht openen</button><button class="knop licht" onclick="sluitVenster()">Annuleren</button></div>`);
+};
+window.takenExportMaak = async () => {
+  const van = $('xVan').value, tot = $('xTot').value, afd = $('xAfd').value;
+  if (!van || !tot || van > tot) return toast('Kies een geldige periode.', true);
+  const win = window.open('', '_blank');
+  if (!win) return toast('Je browser blokkeert het nieuwe venster. Sta pop-ups toe voor deze app.', true);
+  win.document.write('<p style="font-family:sans-serif">Overzicht wordt gemaakt…</p>');
+  // Ook de maand/week waarin 'van' valt meenemen (periode = eerste dag van week/maand)
+  const vanRuim = ymd(new Date(vanYmd(van).getFullYear(), vanYmd(van).getMonth(), 1)) < ymd(maandag(vanYmd(van))) ? ymd(new Date(vanYmd(van).getFullYear(), vanYmd(van).getMonth(), 1)) : ymd(maandag(vanYmd(van)));
+  const [{ data: lijsten }, { data: taken }, { data: vinken, error }] = await Promise.all([
+    db.from('takenlijsten').select('*').order('volgorde'),
+    db.from('taken').select('*').order('volgorde'),
+    db.from('taken_afgevinkt').select('*').gte('periode', vanRuim).lte('periode', tot).order('periode').order('afgevinkt_op')
+  ]);
+  if (error) { win.close(); return toast(foutmelding(error), true); }
+  const e = x => String(x ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const tijdNl = t => new Date(t).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const datumNl = d => vanYmd(d).toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+  const norm = t => t.norm_min != null && t.norm_max != null ? `${graden(t.norm_min)} – ${graden(t.norm_max)}` : t.norm_max != null ? `≤ ${graden(t.norm_max)}` : t.norm_min != null ? `≥ ${graden(t.norm_min)}` : '';
+  let afwijkingen = 0, gemist = 0, html = '';
+  for (const l of lijsten.filter(l => afd === 'alle' || (l.afdeling || 'bar') === afd)) {
+    const tk = taken.filter(t => t.lijst_id === l.id && !t.kop);
+    if (!tk.length) continue;
+    // Perioden binnen de gekozen datums
+    const perioden = [];
+    for (let d = vanYmd(van); ymd(d) <= tot; d = plusDagen(d, 1)) {
+      const ds = ymd(d);
+      if (l.frequentie === 'dagelijks' || (l.frequentie === 'weekdag' && d.getDay() === l.weekdag)) perioden.push(ds);
+      else if (l.frequentie === 'wekelijks' && d.getDay() === 1) perioden.push(ds);
+      else if (l.frequentie === 'maandelijks' && d.getDate() === 1) perioden.push(ds);
+    }
+    if (l.frequentie === 'wekelijks' && !perioden.includes(ymd(maandag(vanYmd(van))))) perioden.unshift(ymd(maandag(vanYmd(van))));
+    if (l.frequentie === 'maandelijks') { const m1 = ymd(new Date(vanYmd(van).getFullYear(), vanYmd(van).getMonth(), 1)); if (!perioden.includes(m1)) perioden.unshift(m1); }
+    // Alleen perioden waarin iets is ingevuld, of HACCP-perioden (die moeten altijd zichtbaar zijn, ook als ze leeg zijn)
+    const haccp = /haccp/i.test(l.naam);
+    html += `<h2>${e(l.naam)} <small>(${{ dagelijks: 'dagelijks', weekdag: 'elke ' + DAGEN[l.weekdag], wekelijks: 'wekelijks', maandelijks: 'maandelijks' }[l.frequentie]})</small></h2>`;
+    let iets = false;
+    for (const per of perioden) {
+      const vk = vinken.filter(v => v.periode === per && tk.some(t => t.id === v.taak_id));
+      if (!vk.length && !haccp) continue;
+      iets = true;
+      const label = l.frequentie === 'wekelijks' ? `Week ${weeknummer(vanYmd(per))} (vanaf ${datumNl(per)})` : l.frequentie === 'maandelijks' ? `${MAANDEN_VOL[vanYmd(per).getMonth()]} ${vanYmd(per).getFullYear()}` : datumNl(per);
+      html += `<table><thead><tr><th colspan="5">${label}</th></tr><tr><th>Taak</th><th>Gemeten</th><th>Norm</th><th>Wie / wanneer</th><th>Opmerking / maatregel</th></tr></thead><tbody>`;
+      for (const t of tk) {
+        const v = vk.find(x => x.taak_id === t.id);
+        const fout = v && v.waarde != null && !binnenNorm(t, v.waarde);
+        if (fout) afwijkingen++;
+        if (!v && haccp) gemist++;
+        html += `<tr class="${fout ? 'fout' : !v ? 'leeg' : ''}"><td>${e(t.tekst)}</td><td>${v && v.waarde != null ? graden(v.waarde) : t.meting === 'temp' && !v ? '—' : v ? '✓' : '—'}</td><td>${norm(t)}</td><td>${v ? e(naam(v.medewerker_id)) + ', ' + tijdNl(v.afgevinkt_op) : '<i>niet ingevuld</i>'}</td><td>${v ? e(v.opmerking) : ''}</td></tr>`;
+      }
+      html += `</tbody></table>`;
+    }
+    if (!iets) html += `<p class="klein">Geen registraties in deze periode.</p>`;
+  }
+  win.document.open();
+  win.document.write(`<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><title>Registraties Rockville Café ${van} t/m ${tot}</title>
+<style>body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:24px;font-size:11pt}h1{font-size:18pt;margin:0}h2{font-size:13pt;margin:22px 0 6px;border-bottom:2px solid #111;padding-bottom:3px}h2 small{font-weight:normal;color:#555;font-size:10pt}
+table{width:100%;border-collapse:collapse;margin:6px 0 12px;page-break-inside:avoid}th,td{border:1px solid #bbb;padding:4px 6px;text-align:left;vertical-align:top;font-size:10pt}thead tr:first-child th{background:#eee}
+tr.fout td{background:#fde2e2}tr.leeg td{color:#888}.kop{display:flex;justify-content:space-between;gap:20px;align-items:flex-start}.klein{color:#555;font-size:10pt}.samenvatting{margin:12px 0;padding:8px 10px;border:1px solid #bbb;background:#f7f7f7}
+@media print{.knop{display:none}body{margin:12mm}}</style></head><body>
+<div class="kop"><div><h1>Registraties voedselveiligheid &amp; schoonmaak</h1><div>Rockville Café · Verdronkenoord 121, 1811 BD Alkmaar</div><div class="klein">Werkwijze volgens de Hygiënecode voor de Horeca (KHN)</div></div>
+<div class="klein">Periode: ${datumNl(van)} t/m ${datumNl(tot)}<br>Gemaakt: ${new Date().toLocaleString('nl-NL')}<br>Door: ${e(naam(S.ik.id))}</div></div>
+<div class="samenvatting">Afwijkingen buiten de norm: <b>${afwijkingen}</b> (rood gemarkeerd, met genomen maatregel) · Niet ingevulde HACCP-controles: <b>${gemist}</b></div>
+<button class="knop" onclick="window.print()" style="padding:8px 14px;font-size:11pt;margin-bottom:10px">Opslaan als PDF / afdrukken</button>
+${html}</body></html>`);
+  win.document.close();
+  sluitVenster();
+};
+window.takenAfd = a => { S.takenAfd = a; S.lijstOpen = {}; teken(); };
+// Temperatuur (of opmerking) invullen bij een HACCP-taak
+window.meetVenster = (t, periode) => {
+  const norm = t.norm_min != null && t.norm_max != null ? `tussen ${graden(t.norm_min)} en ${graden(t.norm_max)}`
+    : t.norm_max != null ? `${graden(t.norm_max)} of kouder` : t.norm_min != null ? `${graden(t.norm_min)} of warmer` : '';
+  venster(`<h3>${esc(t.tekst)}</h3>
+    ${t.meting === 'temp' ? `<label class="veld"><span>Gemeten temperatuur (°C)${norm ? ' · norm ' + norm : ''}</span>
+      <input id="mWaarde" type="text" inputmode="decimal" placeholder="Bijv. 4 of -19" style="font-size:1.4rem;text-align:center" oninput="meetCheck('${t.id}')"></label>
+      <div id="mAfwijking" class="melding verborgen" style="border-color:var(--rood-licht)"><b>Buiten de norm.</b> ${esc(t.bij_afwijking || 'Neem maatregelen en schrijf op wat je hebt gedaan.')}</div>` : ''}
+    <label class="veld"><span id="mOpmLabel">Opmerking (optioneel)</span><input id="mOpm" placeholder="${t.meting === 'temp' ? 'Bijv. producten verplaatst, monteur gebeld' : 'Bijv. geleegd op 12 december'}"></label>
+    <div class="knoppen"><button class="knop ok" onclick="meetOpslaan('${t.id}','${periode}')">Opslaan</button><button class="knop licht" onclick="sluitVenster()">Annuleren</button></div>`);
+  setTimeout(() => $('mWaarde')?.focus(), 50);
+};
+window.meetCheck = id => {
+  const t = S.taken.find(x => x.id === id), w = parseFloat(($('mWaarde').value || '').replace(',', '.').replace('−', '-'));
+  const fout = !isNaN(w) && !binnenNorm(t, w);
+  $('mAfwijking').classList.toggle('verborgen', !fout);
+  $('mOpmLabel').textContent = fout ? 'Wat heb je gedaan? *' : 'Opmerking (optioneel)';
+};
+window.meetOpslaan = async (id, periode) => {
+  const t = S.taken.find(x => x.id === id);
+  const rij = { taak_id: id, periode, medewerker_id: S.ik.id, opmerking: $('mOpm').value.trim() || null };
+  if (t.meting === 'temp') {
+    const w = parseFloat(($('mWaarde').value || '').replace(',', '.').replace('−', '-'));
+    if (isNaN(w) || w < -40 || w > 250) return toast('Vul een geldige temperatuur in.', true);
+    if (!binnenNorm(t, w) && !rij.opmerking) return toast('Buiten de norm: schrijf op wat je hebt gedaan.', true);
+    rij.waarde = w;
+  }
+  const { data, error } = await db.from('taken_afgevinkt').insert(rij).select().single();
+  if (error) return toast(error.code === '23505' ? 'Een collega heeft dit net ingevuld.' : foutmelding(error), true);
+  S.afgevinkt.push(data); sluitVenster(); teken();
+  if (rij.waarde != null && !binnenNorm(t, rij.waarde)) toast('Opgeslagen met afwijking. De eigenaar en manager zien dit terug.', true); else toast('Opgeslagen');
 };
 
 // ============ BESTELLEN ============
@@ -1498,9 +1622,6 @@ function tekenBestellen(){
 }
 function productLijstHtml(){
   const z = S.bestelZoek.trim().toLowerCase();
-  // Wie vandaag (werkdag) op een keukendienst staat, krijgt eerst de keukenlijst te zien
-  const keukenVandaag = () => S.diensten.some(d => d.medewerker_id === S.ik.id && d.datum === werkdag()
-    && !['geweigerd','afgezegd'].includes(d.status) && /keuken/i.test(S.types.find(t => t.id === d.diensttype_id)?.naam || ''));
   const afd = S.bestelAfdeling || (keukenVandaag() ? 'keuken' : 'bar');
   if (!S.producten.length) return `<div class="leeg">Nog geen producten ingevoerd.</div>`;
   let h = '';
