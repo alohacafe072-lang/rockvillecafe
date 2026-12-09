@@ -1326,7 +1326,7 @@ function achterstallig(lijst, ds){
   return { periode, taken: takenVan(lijst, ds).filter(t => !t.kop && !vinkVan(t.id, periode)) };
 }
 function afsluitStatus(ds){
-  const l = S.lijsten.find(x => x.frequentie === 'dagelijks' && (x.afdeling || 'bar') === 'bar'); if (!l) return '';
+  const l = S.lijsten.find(x => x.frequentie === 'dagelijks' && (x.afdeling || 'bar') === 'bar' && /afsluit/i.test(x.naam)); if (!l) return '';
   const v = voortgang(l, ds); if (!v.af) return ds < werkdag() ? '<span class="kleur-rood">⚠️ afsluitlijst leeg</span>' : '';
   // Wie sloot af en hoe laat: de laatste taak van de lijst ("Alles nagelopen en afgesloten")
   const slot = takenVan(l, ds).filter(t => !t.kop).slice(-1)[0];
@@ -1462,6 +1462,7 @@ window.takenExportMaak = async () => {
   ]);
   if (error) { win.close(); return toast(foutmelding(error), true); }
   await laadSluitingen(van, tot);
+  const { data: levs } = await db.from('leveranciers').select('*').order('naam');
   const { data: aft } = await db.from('registratie_aftekening').select('*').gte('week', ymd(plusDagen(maandag(vanYmd(van)), 0))).lte('week', tot).order('week');
   const e = x => String(x ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const tijdNl = t => new Date(t).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -1512,6 +1513,7 @@ tr.fout td{background:#fde2e2}tr.leeg td{color:#888}.kop{display:flex;justify-co
 <div class="kop"><div><h1>Registraties voedselveiligheid &amp; schoonmaak</h1><div>Rockville Café · Verdronkenoord 121, 1811 BD Alkmaar</div><div class="klein">Werkwijze volgens de Hygiënecode voor de Horeca (KHN)</div></div>
 <div class="klein">Periode: ${datumNl(van)} t/m ${datumNl(tot)}<br>Gemaakt: ${new Date().toLocaleString('nl-NL')}<br>Door: ${e(naam(S.ik.id))}</div></div>
 <div class="samenvatting">Afwijkingen buiten de norm: <b>${afwijkingen}</b> (rood gemarkeerd, met genomen maatregel) · Niet ingevulde HACCP-controles: <b>${gemist}</b></div>
+<h2>Goedgekeurde leveranciers</h2><table><thead><tr><th>Leverancier</th><th>Levert</th><th>Leverdag</th></tr></thead><tbody>${(levs || []).map(l => `<tr><td>${e(l.naam)}</td><td>${e(l.notitie && l.naam !== 'Sligro' && l.naam !== 'Veldboer' ? l.notitie : l.naam === 'Sligro' ? 'Food, non-food, frisdrank, flesbier, gedistilleerd, wijn' : 'Dranken, snacks, fruit en kruiden')}</td><td>${e(l.leverdag)}</td></tr>`).join('')}</tbody></table>
 <h2>Wekelijkse controle door leiding</h2>${(aft || []).filter(a => afd === 'alle' || a.afdeling === afd).length ? `<table><thead><tr><th>Week</th><th>Afdeling</th><th>Gecontroleerd door</th><th>Wanneer</th><th>Opmerking</th></tr></thead><tbody>${(aft || []).filter(a => afd === 'alle' || a.afdeling === afd).map(a => `<tr><td>Week ${weeknummer(vanYmd(a.week))}</td><td>${e(a.afdeling)}</td><td>${e(naam(a.medewerker_id))}</td><td>${new Date(a.getekend_op).toLocaleString('nl-NL')}</td><td>${e(a.opmerking)}</td></tr>`).join('')}</tbody></table>` : '<p class="klein">Nog geen weken afgetekend in deze periode.</p>'}
 <button class="knop" onclick="window.print()" style="padding:8px 14px;font-size:11pt;margin-bottom:10px">Opslaan als PDF / afdrukken</button>
 ${html}</body></html>`);
