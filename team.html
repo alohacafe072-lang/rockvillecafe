@@ -1827,15 +1827,23 @@ window.bestelWeg = async id => {
   laadAlles();
 };
 window.productenBeheer = () => {
-  const rij = p => `<div class="taak" onclick="productVenster('${p.id}')"><div class="tk">${esc(p.naam)}${p.eenheid ? ` <span class="kleur-grijs">· ${esc(p.eenheid)}</span>` : ''}${!p.actief ? ' <span class="etiket afgezegd">uit</span>' : ''}<small style="color:var(--cream-dim)">${esc(p.leverancier || 'Geen leverancier')}</small></div></div>`;
-  const lijst = [...S.producten].sort((a, b) => Object.keys(AFDELING).indexOf(a.afdeling) - Object.keys(AFDELING).indexOf(b.afdeling) || groepNr(a.groep) - groepNr(b.groep) || a.naam.localeCompare(b.naam));
+  venster(`<h3>Producten (${S.producten.length})</h3>
+    <input type="search" id="pbZoek" placeholder="Zoek product…" value="${esc(S.pbZoek || '')}" oninput="pbZoek(this.value)" style="margin-bottom:8px">
+    <button class="knop vol" style="margin-bottom:10px" onclick="productVenster(null)">+ Product toevoegen</button>
+    <div id="pbLijst">${productenBeheerLijst()}</div>
+    <button class="knop licht vol" style="margin-top:10px" onclick="sluitVenster()">Sluiten</button>`);
+  setTimeout(() => $('pbZoek')?.focus(), 50);
+};
+function productenBeheerLijst(){
+  const z = (S.pbZoek || '').trim().toLowerCase();
+  const rij = p => `<div class="taak" onclick="productVenster('${p.id}')"><div class="tk">${esc(p.naam)}${p.eenheid ? ` <span class="kleur-grijs">· ${esc(p.eenheid)}</span>` : ''}${!p.actief ? ' <span class="etiket afgezegd">uit</span>' : ''}<small style="color:var(--cream-dim)">${esc(p.leverancier || 'Geen leverancier')}${p.streef ? ` · normaal ${aantalTekst(p.streef)}` : ''}</small></div></div>`;
+  const lijst = S.producten.filter(p => !z || (p.naam + ' ' + (p.groep || '') + ' ' + (p.leverancier || '')).toLowerCase().includes(z))
+    .sort((a, b) => Object.keys(AFDELING).indexOf(a.afdeling) - Object.keys(AFDELING).indexOf(b.afdeling) || groepNr(a.groep) - groepNr(b.groep) || a.naam.localeCompare(b.naam));
   let html = '', kop = null;
   for (const p of lijst) { const k = `${AFDELING[p.afdeling] || 'Bar'} · ${p.groep || 'Overig'}`; if (k !== kop) { html += `<div class="sectie">${esc(k)}</div>`; kop = k; } html += rij(p); }
-  venster(`<h3>Producten (${S.producten.length})</h3>
-    <button class="knop vol" style="margin-bottom:10px" onclick="productVenster(null)">+ Product toevoegen</button>
-    ${html || '<div class="leeg">Nog geen producten.</div>'}
-    <button class="knop licht vol" style="margin-top:10px" onclick="sluitVenster()">Sluiten</button>`);
-};
+  return html || '<div class="leeg">Niets gevonden.</div>';
+}
+window.pbZoek = v => { S.pbZoek = v; $('pbLijst').innerHTML = productenBeheerLijst(); };
 window.productVenster = id => {
   const p = id ? productVan(id) : null;
   const levs = [...new Set(S.producten.map(x => x.leverancier).filter(Boolean))];
