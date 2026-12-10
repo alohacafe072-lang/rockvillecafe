@@ -1010,7 +1010,9 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
       // Binnenkort: alles van de komende 10 dagen (net als de Google-posts),
       // daarna tot 8 weken alleen wat niet bij een vast event hoort
       const grens = ymdNu(56), kortTermijn = ymdNu(10);
-      const komend = events.filter(e => e.datum <= kortTermijn || (e.datum <= grens && evType(e).t === 'overig')).slice(0, 10);
+      // Een vast event op een feestdag (bv. "Kerstavond karaoke") telt als bijzonder
+      const feestdag = e => /kerst|oud ?jaar|oud ?&|oud en nieuw|nieuwjaar|carnaval|koningsdag|halloween|pasen|paas|pinkster|valentijn|special/i.test(e.titel || '');
+      const komend = events.filter(e => e.datum <= kortTermijn || (e.datum <= grens && (evType(e).t === 'overig' || feestdag(e)))).slice(0, 10);
       const blok = document.getElementById('komendeEvents');
       if (blok && komend.length) {
         blok.innerHTML = '<h3>Binnenkort</h3>' + komend.map(e => {
