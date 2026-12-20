@@ -314,7 +314,7 @@ async function bedienen(h){
     <div class="kaart" id="nu"></div>
     <div class="knoppen">
       <button id="volgende">Volgende vraag ▶</button>
-      <button class="zacht" id="onthul">Onthul antwoord</button>
+      <button class="zacht" id="onthul">Antwoorden bespreken ▶</button>
       <button class="zacht" id="tussen">Tussenstand</button>
       <button class="zacht" id="klaar">Einde quiz</button>
     </div>
@@ -327,12 +327,31 @@ async function bedienen(h){
     if (error) $('msg').textContent = error.message;
   };
   const open = id => doe('vraag_openen', { p_vraag_id: id });
+  // Volgende vraag: na het bespreken van een ronde door naar de eerste vraag van de volgende ronde
   $('volgende').onclick = () => {
     const i = vragen.findIndex(v => v.id === huidig?.huidige_vraag_id);
-    const v = vragen[i + 1];
-    if (v) open(v.id); else $('msg').textContent = 'Dit was de laatste vraag.';
+    let v;
+    if (i >= 0 && ['onthuld','tussenstand'].includes(huidig.status)) {
+      const r = vragen[i].ronde;
+      v = vragen.find((x, j) => j > i && x.ronde !== r);
+    } else v = vragen[i + 1];
+    if (v) open(v.id); else $('msg').textContent = 'Dit was de laatste vraag. Bespreek de antwoorden of toon de eindstand.';
   };
-  $('onthul').onclick = () => doe('status_zetten', { p_status: 'onthuld' });
+  // Antwoorden per ronde: loopt de vragen van de huidige ronde één voor één langs
+  $('onthul').onclick = () => {
+    const cur = vragen.find(v => v.id === huidig?.huidige_vraag_id);
+    if (!cur) { $('msg').textContent = 'Er is nog geen vraag gesteld.'; return; }
+    if (huidig.status === 'vraag' && new Date(huidig.vraag_eindigt_op) > Date.now()) {
+      $('msg').textContent = 'Wacht tot de tijd om is.'; return;
+    }
+    const ronde = vragen.filter(v => v.ronde === cur.ronde);
+    let doel;
+    if (huidig.status === 'onthuld') {
+      doel = ronde[ronde.findIndex(v => v.id === cur.id) + 1];
+      if (!doel) { $('msg').textContent = `Alle antwoorden van ronde ${cur.ronde} zijn besproken. Toon nu de tussenstand.`; return; }
+    } else doel = ronde[0];
+    doe('antwoord_tonen', { p_vraag_id: doel.id });
+  };
   $('tussen').onclick = () => doe('status_zetten', { p_status: 'tussenstand' });
   $('klaar').onclick = () => doe('status_zetten', { p_status: 'klaar' });
   $('lijst').innerHTML = vragen.map(v => `<button class="zacht" data-id="${esc(v.id)}">R${v.ronde}·${v.nummer} — ${esc(v.tekst)}</button>`).join('');
@@ -343,7 +362,7 @@ async function bedienen(h){
     stopHerhaal();
     const v = vragen.find(x => x.id === s.huidige_vraag_id);
     $('lijst').querySelectorAll('button').forEach(b => b.classList.toggle('nu', b.dataset.id === s.huidige_vraag_id));
-    const statusTekst = { lobby: 'Wachten op teams', vraag: 'Vraag staat open', onthuld: 'Antwoord onthuld', tussenstand: 'Tussenstand op het scherm', klaar: 'Quiz afgelopen' }[s.status];
+    const statusTekst = { lobby: 'Wachten op teams', vraag: 'Vraag staat open', onthuld: 'Antwoorden bespreken', tussenstand: 'Tussenstand op het scherm', klaar: 'Quiz afgelopen' }[s.status];
     $('nu').innerHTML = `<p class="mut" style="margin:0">${statusTekst}</p>
       ${v ? `<h2 style="margin:.3em 0">R${v.ronde}·${v.nummer}: ${esc(v.tekst)}</h2>` : ''}
       <p style="margin:0"><span class="klok" id="klok"></span> <span id="teller" class="mut"></span></p>`;
