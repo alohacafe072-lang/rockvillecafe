@@ -107,6 +107,8 @@ function volg(sessieId, cb){
     .subscribe();
   const poll = async () => {
     const { data } = await sb.from('sessies').select('*').eq('id', sessieId).maybeSingle();
+    // Tijd om maar vraag staat nog open? Vraag de server om af te ronden (blijft proberen tot het lukt)
+    if (data && data.status === 'vraag' && new Date(data.vraag_eindigt_op) <= Date.now()) sb.rpc('vraag_afronden', { p_sessie_id: sessieId });
     check(data);
   };
   poll();
@@ -345,10 +347,7 @@ async function bedienen(h){
     const ok = magDoor();
     ['volgende','onthul'].forEach(id => { const b = $(id); if (b) b.disabled = !ok; });
     // Training-modus: zodra de vraag klaar is, komt het goede antwoord vanzelf in beeld
-    if (direct && ok && huidig?.status === 'vraag' && automatischGetoond !== huidig.huidige_vraag_id) {
-      automatischGetoond = huidig.huidige_vraag_id;
-      doe('antwoord_tonen', { p_vraag_id: huidig.huidige_vraag_id });
-    }
+    if (direct && ok && huidig?.status === 'vraag') sb.rpc('vraag_afronden', { p_sessie_id: h.sessie_id });
   };
   const doe = async (fn, args) => {
     $('msg').textContent = '';
