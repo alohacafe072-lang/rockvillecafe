@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quizavond</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14102b;--card:#231c4a;--line:#3a3170;--ink:#fff;--mut:#b9b3d9;--acc:#ffcc00;--ok:#21c46b;--bad:#ff4d6a;
+  --a:#e8384f;--b:#2f7cf6;--c:#f0a020;--d:#1fa865}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Rubik,system-ui,sans-serif;min-height:100vh}
+h1,h2,h3{line-height:1.1;margin:0 0 .4em}
+main{max-width:1100px;margin:0 auto;padding:20px 16px}
+.narrow{max-width:460px}
+label{display:block;margin:14px 0;color:var(--mut);font-weight:600}
+input,select{display:block;width:100%;margin-top:6px;font:inherit;font-size:18px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:#0f0c22;color:var(--ink)}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button,.knop{display:inline-block;font:inherit;font-weight:800;font-size:18px;padding:14px 20px;min-height:48px;border:0;border-radius:14px;background:var(--acc);color:#1a1300;cursor:pointer;text-decoration:none;text-align:center}
+button.zacht,.knop.zacht{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}
+.msg{color:var(--bad);min-height:1.4em}
+.mut{color:var(--mut)}
+.kaart{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px}
+.balk{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.opties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.optie{display:flex;align-items:center;gap:12px;padding:18px;border-radius:16px;color:#fff;font-weight:600;font-size:19px;border:4px solid transparent;text-align:left;min-height:84px}
+.optie b{flex:none;width:40px;height:40px;border-radius:10px;background:rgba(0,0,0,.25);display:grid;place-items:center;font-size:22px}
+.o0{background:var(--a)}.o1{background:var(--b)}.o2{background:var(--c)}.o3{background:var(--d)}.o4{background:#8a4fff}.o5{background:#00a6b4}
+.gekozen{border-color:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.35)}
+.dim{opacity:.25}
+.juist{border-color:#fff;transform:scale(1.02)}
+.klok{font-weight:800;font-variant-numeric:tabular-nums}
+.groot{font-size:clamp(48px,9vw,120px);font-weight:800;letter-spacing:.08em;color:var(--acc)}
+.midden{text-align:center}
+.stand{width:100%;border-collapse:collapse}
+.stand td,.stand th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
+.stand th{color:var(--mut);font-weight:600}
+.stand td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:800}
+.teams{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.teams span{background:var(--card);border:2px solid var(--line);padding:8px 14px;border-radius:999px;font-weight:600}
+.knoppen{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.lijst button{display:block;width:100%;text-align:left;margin:6px 0;font-weight:400;font-size:16px}
+.lijst button.nu{border-color:var(--acc)}
+/* TV */
+.tv main{max-width:1600px;padding:3vh 4vw}
+.tv .vraagtekst{font-size:clamp(28px,4.2vw,64px);font-weight:800;margin:2vh 0 4vh}
+.tv .optie{font-size:clamp(20px,2.4vw,40px);min-height:16vh;padding:2vh 2vw}
+.tv .optie b{width:clamp(40px,4vw,70px);height:clamp(40px,4vw,70px);font-size:clamp(22px,2.4vw,40px)}
+.tv .klok{font-size:clamp(40px,6vw,96px)}
+.tv .stand{font-size:clamp(20px,2.4vw,40px)}
+.qr{background:#fff;padding:16px;border-radius:16px;display:inline-block}
+.uitslag{font-size:clamp(26px,6vw,44px);font-weight:800}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><main class="narrow"><h1>Quizavond</h1><p class="mut">Laden…</p></main></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const SB_URL = 'https://zccrrphnqahmvnpavpjv.supabase.co';
+const SB_KEY = 'sb_publishable_tv8AhqSmAocFXvcBbS_qXg_5xOKiqnr';
+const sb = supabase.createClient(SB_URL, SB_KEY);
+const P = new URLSearchParams(location.search);
+const app = document.getElementById('app');
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LET = ['A','B','C','D','E','F'];
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+};
+const basisUrl = location.origin + location.pathname;
+
+/* ---------- gedeeld ---------- */
+const vragenCache = {};
+async function haalVraag(id){
+  if (!id) return null;
+  if (!vragenCache[id]) {
+    const { data } = await sb.from('vragen').select('id,nummer,tekst,opties,tijd_sec,ronde_id,rondes(nummer,titel)').eq('id', id).single();
+    vragenCache[id] = data;
+  }
+  return vragenCache[id];
+}
+
+// Volgt een avond live (realtime + elke 4 sec controleren als vangnet)
+function volg(sessieId, cb){
+  let laatste = '';
+  const check = s => {
+    if (!s) return;
+    const sleutel = s.status + '|' + s.huidige_vraag_id + '|' + s.vraag_eindigt_op;
+    if (sleutel !== laatste) { laatste = sleutel; cb(s); }
+  };
+  sb.channel('sessie-' + sessieId + '-' + Math.random().toString(36).slice(2))
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'sessies', filter: 'id=eq.' + sessieId }, p => check(p.new))
+    .subscribe();
+  const poll = async () => {
+    const { data } = await sb.from('sessies').select('*').eq('id', sessieId).maybeSingle();
+    check(data);
+  };
+  poll();
+  setInterval(poll, 4000);
+}
+
+let klokTimer = null;
+function startKlok(el, eind, naAfloop){
+  clearInterval(klokTimer);
+  const tik = () => {
+    const rest = Math.max(0, Math.ceil((new Date(eind) - Date.now()) / 1000));
+    if (el && document.body.contains(el)) el.textContent = rest;
+    if (rest <= 0) { clearInterval(klokTimer); naAfloop && naAfloop(); }
+  };
+  tik();
+  klokTimer = setInterval(tik, 250);
+}
+
+let pollTimer = null;
+function herhaal(fn, ms){ clearInterval(pollTimer); fn(); pollTimer = setInterval(fn, ms); }
+function stopHerhaal(){ clearInterval(pollTimer); }
+
+function standTabel(rijen, metRonde){
+  return `<table class="stand"><thead><tr><th>#</th><th>Team</th>${metRonde ? '<th style="text-align:right">Deze ronde</th>' : ''}<th style="text-align:right">Totaal</th></tr></thead><tbody>${
+    rijen.map((r,i) => `<tr><td>${i+1}</td><td>${esc(r.teamnaam)}</td>${metRonde ? `<td class="n">${r.ronde_punten}</td>` : ''}<td class="n">${r.totaal}</td></tr>`).join('')
+  }</tbody></table>`;
+}
+
+/* ---------- SPELER (telefoon) ---------- */
+function spelerStart(){
+  const code = (P.get('c') || '').toUpperCase();
+  const t = store.get('quizteam');
+  if (t && (!code || t.code === code)) return spelen(t);
+  app.innerHTML = `<main class="narrow">
+    <h1>Doe mee met de quiz</h1>
+    <p class="mut">Eén telefoon per team. De captain vult het antwoord in.</p>
+    <form id="f">
+      <label>Quizcode <input id="code" value="${esc(code)}" maxlength="5" autocomplete="off" autocapitalize="characters" required></label>
+      <label>Teamnaam <input id="naam" maxlength="40" autocomplete="off" required></label>
+      <button style="width:100%">Meedoen</button>
+      <p id="msg" class="msg"></p>
+    </form></main>`;
+  $('f').onsubmit = async e => {
+    e.preventDefault();
+    $('msg').textContent = '';
+    const { data, error } = await sb.rpc('team_aanmelden', { p_code: $('code').value, p_teamnaam: $('naam').value });
+    if (error) { $('msg').textContent = error.message; return; }
+    const team = { ...data[0], code: $('code').value.toUpperCase().trim(), naam: $('naam').value.trim() };
+    store.set('quizteam', team);
+    spelen(team);
+  };
+}
+
+function spelen(team){
+  app.innerHTML = `<main class="narrow">
+    <div class="balk"><strong>${esc(team.naam)}</strong><button class="zacht" id="wissel" style="font-size:14px;padding:8px 12px;min-height:40px">Ander team</button></div>
+    <div id="scherm"><p class="mut">Verbinden…</p></div></main>`;
+  $('wissel').onclick = () => { store.del('quizteam'); location.href = basisUrl + '?c=' + encodeURIComponent(team.code); };
+  volg(team.sessie_id, s => toonSpeler(team, s));
+}
+
+async function toonSpeler(team, s){
+  const el = $('scherm');
+  stopHerhaal();
+  if (s.status === 'lobby') {
+    el.innerHTML = `<div class="kaart midden"><h2>Je bent binnen!</h2><p class="mut">Wacht op de eerste vraag. Kijk naar het scherm.</p></div>`;
+    return;
+  }
+  if (s.status === 'vraag') {
+    const v = await haalVraag(s.huidige_vraag_id);
+    const { data: mijn } = await sb.rpc('mijn_antwoord', { p_team_token: team.team_token, p_sessie_id: team.sessie_id });
+    let keuze = mijn && mijn[0] ? mijn[0].keuze : null;
+    const teken = () => {
+      el.innerHTML = `<div class="balk"><span class="mut">Ronde ${v.rondes.nummer} · vraag ${v.nummer}</span><span class="klok" style="font-size:32px" id="klok"></span></div>
+        <p style="font-size:20px;font-weight:600">${esc(v.tekst)}</p>
+        <div class="opties">${v.opties.map((o,i) => `<button class="optie o${i} ${keuze === i ? 'gekozen' : ''} ${keuze !== null && keuze !== i ? 'dim' : ''}" data-i="${i}"><b>${LET[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>
+        <p id="msg" class="msg midden">${keuze !== null ? '' : ''}</p>
+        <p class="mut midden">${keuze !== null ? 'Antwoord doorgegeven. Je mag nog wisselen tot de tijd om is.' : 'Tik op jullie antwoord.'}</p>`;
+      el.querySelectorAll('.optie').forEach(b => b.onclick = async () => {
+        const i = +b.dataset.i;
+        const { error } = await sb.rpc('antwoord_geven', { p_team_token: team.team_token, p_sessie_id: team.sessie_id, p_keuze: i });
+        if (error) { $('msg').textContent = error.message; return; }
+        keuze = i; teken();
+      });
+      startKlok($('klok'), s.vraag_eindigt_op, () => {
+        el.querySelectorAll('.optie').forEach(b => b.disabled = true);
+        const m = $('msg'); if (m) m.textContent = 'De tijd is om!';
+      });
+    };
+    teken();
+    return;
+  }
+  if (s.status === 'onthuld') {
+    const [{ data: mijn }, { data: juist }] = await Promise.all([
+      sb.rpc('mijn_antwoord', { p_team_token: team.team_token, p_sessie_id: team.sessie_id }),
+      sb.rpc('juist_antwoord', { p_sessie_id: team.sessie_id })
+    ]);
+    const v = await haalVraag(s.huidige_vraag_id);
+    const m = mijn && mijn[0];
+    const goed = m && m.is_juist;
+    el.innerHTML = `<div class="kaart midden">
+      <p class="uitslag" style="color:${goed ? 'var(--ok)' : 'var(--bad)'}">${!m ? 'Geen antwoord gegeven' : goed ? 'Goed!' : 'Helaas…'}</p>
+      <p>Het juiste antwoord: <strong>${LET[juist]} · ${esc(v.opties[juist])}</strong></p></div>`;
+    return;
+  }
+  if (s.status === 'tussenstand' || s.status === 'klaar') {
+    const { data } = await sb.rpc('scorebord', { p_sessie_id: team.sessie_id });
+    const plek = data.findIndex(r => r.team_id === team.team_id);
+    const r = data[plek] || { totaal: 0, ronde_punten: 0 };
+    el.innerHTML = `<div class="kaart midden">
+      <h2>${s.status === 'klaar' ? 'Einde van de quiz' : 'Tussenstand'}</h2>
+      <p class="groot" style="letter-spacing:0">${plek + 1}<span style="font-size:.4em">e plek</span></p>
+      <p>${r.totaal} punten totaal${s.status === 'tussenstand' ? ` · ${r.ronde_punten} deze ronde` : ''}</p>
+      <p class="mut">van ${data.length} teams</p></div>`;
+  }
+}
+
+/* ---------- TV-SCHERM ---------- */
+async function tvStart(code){
+  document.body.classList.add('tv');
+  const { data: s } = await sb.from('sessies').select('*').eq('code', code.toUpperCase()).maybeSingle();
+  if (!s) { app.innerHTML = `<main><h1>Quiz niet gevonden</h1><p class="mut">Controleer de code.</p></main>`; return; }
+  app.innerHTML = `<main id="tvscherm"></main>`;
+  volg(s.id, n => toonTv(n));
+}
+
+async function toonTv(s){
+  const el = $('tvscherm');
+  stopHerhaal();
+  if (s.status === 'lobby') {
+    const link = basisUrl + '?c=' + s.code;
+    el.innerHTML = `<div class="midden">
+      <h1 style="font-size:clamp(32px,4vw,64px)">Doe mee met de quiz!</h1>
+      <div style="display:flex;gap:5vw;justify-content:center;align-items:center;flex-wrap:wrap;margin:3vh 0">
+        <div class="qr" id="qr"></div>
+        <div><p class="mut" style="font-size:clamp(18px,2vw,30px);margin:0">Scan de code of ga naar de quizpagina en vul in:</p><p class="groot" style="margin:0">${esc(s.code)}</p></div>
+      </div>
+      <h2 class="mut" id="aantal"></h2><div class="teams" id="teams"></div></div>`;
+    try { new QRCode($('qr'), { text: link, width: 260, height: 260 }); } catch(e) { $('qr').textContent = link; }
+    herhaal(async () => {
+      const { data } = await sb.from('deelnames').select('teams(naam)').eq('sessie_id', s.id).order('aangemeld_op');
+      if (!data || !$('teams')) return;
+      $('aantal').textContent = data.length + (data.length === 1 ? ' team' : ' teams') + ' aangemeld';
+      $('teams').innerHTML = data.map(d => `<span>${esc(d.teams.naam)}</span>`).join('');
+    }, 2500);
+    return;
+  }
+  if (s.status === 'vraag' || s.status === 'onthuld') {
+    const v = await haalVraag(s.huidige_vraag_id);
+    let juist = null;
+    if (s.status === 'onthuld') { const { data } = await sb.rpc('juist_antwoord', { p_sessie_id: s.id }); juist = data; }
+    el.innerHTML = `<div class="balk"><h2 class="mut" style="margin:0;font-size:clamp(20px,2.2vw,36px)">Ronde ${v.rondes.nummer}${v.rondes.titel ? ' · ' + esc(v.rondes.titel) : ''} · vraag ${v.nummer}</h2>
+        <span class="klok" id="klok"></span></div>
+      <p class="vraagtekst">${esc(v.tekst)}</p>
+      <div class="opties">${v.opties.map((o,i) => `<div class="optie o${i} ${juist !== null ? (i === juist ? 'juist' : 'dim') : ''}"><b>${LET[i]}</b><span>${esc(o)}</span></div>`).join('')}</div>
+      <p class="mut midden" style="font-size:clamp(18px,2vw,32px);margin-top:3vh" id="teller"></p>`;
+    const { count } = await sb.from('deelnames').select('*', { count: 'exact', head: true }).eq('sessie_id', s.id);
+    if (s.status === 'vraag') {
+      startKlok($('klok'), s.vraag_eindigt_op, () => { const k = $('klok'); if (k) k.textContent = 'Tijd!'; });
+      herhaal(async () => {
+        const { data } = await sb.rpc('aantal_antwoorden', { p_sessie_id: s.id });
+        const t = $('teller'); if (t) t.textContent = `${data ?? 0} van ${count ?? 0} teams hebben geantwoord`;
+      }, 1500);
+    } else {
+      clearInterval(klokTimer);
+      const { data } = await sb.rpc('aantal_antwoorden', { p_sessie_id: s.id });
+      $('teller').textContent = `${data ?? 0} van ${count ?? 0} teams hebben geantwoord`;
+    }
+    return;
+  }
+  if (s.status === 'tussenstand' || s.status === 'klaar') {
+    clearInterval(klokTimer);
+    const { data } = await sb.rpc('scorebord', { p_sessie_id: s.id });
+    el.innerHTML = `<h1 class="midden" style="font-size:clamp(36px,5vw,80px);color:var(--acc)">${s.status === 'klaar' ? 'Eindstand' : 'Tussenstand'}</h1>
+      ${standTabel(data || [], s.status === 'tussenstand')}`;
+  }
+}
+
+/* ---------- PRESENTATOR (bediening) ---------- */
+async function hostStart(){
+  const h = store.get('quizhost');
+  if (h && !P.has('nieuw')) return bedienen(h);
+  const [{ data: quizzen }, { data: cafes }] = await Promise.all([
+    sb.from('quizzen').select('id,titel,thema').order('titel'),
+    sb.from('cafes').select('id,naam').order('naam')
+  ]);
+  app.innerHTML = `<main class="narrow"><h1>Nieuwe quizavond</h1>
+    <form id="f">
+      <label>Café <select id="cafe">${(cafes||[]).map(c => `<option value="${esc(c.id)}">${esc(c.naam)}</option>`).join('')}</select></label>
+      <label>Quiz <select id="quiz">${(quizzen||[]).map(q => `<option value="${esc(q.id)}">${esc(q.titel)}${q.thema ? ' (' + esc(q.thema) + ')' : ''}</option>`).join('')}</select></label>
+      <button style="width:100%">Start de avond</button><p id="msg" class="msg"></p></form></main>`;
+  $('f').onsubmit = async e => {
+    e.preventDefault();
+    const { data, error } = await sb.rpc('sessie_starten', { p_quiz_id: $('quiz').value, p_cafe_id: $('cafe').value });
+    if (error) { $('msg').textContent = error.message; return; }
+    const nieuw = { ...data[0], quiz_id: $('quiz').value };
+    store.set('quizhost', nieuw);
+    location.href = basisUrl + '?host';
+  };
+}
+
+async function bedienen(h){
+  const { data: rondes } = await sb.from('rondes').select('nummer,titel,vragen(id,nummer,tekst,opties)').eq('quiz_id', h.quiz_id).order('nummer');
+  const vragen = [];
+  (rondes || []).forEach(r => r.vragen.sort((a,b) => a.nummer - b.nummer).forEach(v => vragen.push({ ...v, ronde: r.nummer, rtitel: r.titel })));
+  const tvLink = basisUrl + '?tv=' + h.code;
+  app.innerHTML = `<main>
+    <div class="balk"><h1 style="margin:0">Bediening · code <span style="color:var(--acc)">${esc(h.code)}</span></h1>
+      <a class="knop zacht" href="${esc(basisUrl)}?host&nieuw">Nieuwe avond</a></div>
+    <p class="mut">Open het tv-scherm op de laptop die aan de tv hangt: <a href="${esc(tvLink)}" target="_blank" style="color:var(--acc)">${esc(tvLink)}</a></p>
+    <div class="kaart" id="nu"></div>
+    <div class="knoppen">
+      <button id="volgende">Volgende vraag ▶</button>
+      <button class="zacht" id="onthul">Onthul antwoord</button>
+      <button class="zacht" id="tussen">Tussenstand</button>
+      <button class="zacht" id="klaar">Einde quiz</button>
+    </div>
+    <p id="msg" class="msg"></p>
+    <h2>Alle vragen</h2><div class="lijst" id="lijst"></div></main>`;
+  let huidig = null;
+  const doe = async (fn, args) => {
+    $('msg').textContent = '';
+    const { error } = await sb.rpc(fn, { p_sessie_id: h.sessie_id, p_host_token: h.host_token, ...args });
+    if (error) $('msg').textContent = error.message;
+  };
+  const open = id => doe('vraag_openen', { p_vraag_id: id });
+  $('volgende').onclick = () => {
+    const i = vragen.findIndex(v => v.id === huidig?.huidige_vraag_id);
+    const v = vragen[i + 1];
+    if (v) open(v.id); else $('msg').textContent = 'Dit was de laatste vraag.';
+  };
+  $('onthul').onclick = () => doe('status_zetten', { p_status: 'onthuld' });
+  $('tussen').onclick = () => doe('status_zetten', { p_status: 'tussenstand' });
+  $('klaar').onclick = () => doe('status_zetten', { p_status: 'klaar' });
+  $('lijst').innerHTML = vragen.map(v => `<button class="zacht" data-id="${esc(v.id)}">R${v.ronde}·${v.nummer} — ${esc(v.tekst)}</button>`).join('');
+  $('lijst').querySelectorAll('button').forEach(b => b.onclick = () => open(b.dataset.id));
+
+  volg(h.sessie_id, async s => {
+    huidig = s;
+    stopHerhaal();
+    const v = vragen.find(x => x.id === s.huidige_vraag_id);
+    $('lijst').querySelectorAll('button').forEach(b => b.classList.toggle('nu', b.dataset.id === s.huidige_vraag_id));
+    const statusTekst = { lobby: 'Wachten op teams', vraag: 'Vraag staat open', onthuld: 'Antwoord onthuld', tussenstand: 'Tussenstand op het scherm', klaar: 'Quiz afgelopen' }[s.status];
+    $('nu').innerHTML = `<p class="mut" style="margin:0">${statusTekst}</p>
+      ${v ? `<h2 style="margin:.3em 0">R${v.ronde}·${v.nummer}: ${esc(v.tekst)}</h2>` : ''}
+      <p style="margin:0"><span class="klok" id="klok"></span> <span id="teller" class="mut"></span></p>`;
+    if (s.status === 'vraag') {
+      startKlok($('klok'), s.vraag_eindigt_op, () => { const k = $('klok'); if (k) k.textContent = 'Tijd om'; });
+      herhaal(async () => {
+        const { data } = await sb.rpc('aantal_antwoorden', { p_sessie_id: h.sessie_id });
+        const t = $('teller'); if (t) t.textContent = `· ${data ?? 0} antwoorden binnen`;
+      }, 1500);
+    } else clearInterval(klokTimer);
+  });
+}
+
+/* ---------- route ---------- */
+try {
+  if (P.has('host')) hostStart();
+  else if (P.get('tv')) tvStart(P.get('tv'));
+  else spelerStart();
+} catch(e) {
+  app.innerHTML = `<main class="narrow"><h1>Er ging iets mis</h1><p class="mut">${esc(e.message)}</p></main>`;
+}
+}
+</script>
+</body>
+</html>
