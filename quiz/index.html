@@ -322,7 +322,16 @@ async function bedienen(h){
     </div>
     <p id="msg" class="msg"></p>
     <h2>Alle vragen</h2><div class="lijst" id="lijst"></div></main>`;
-  let huidig = null;
+  let huidig = null, antw = 0, aantalTeams = 0;
+  // Pas door als de tijd om is, of als alle teams al geantwoord hebben
+  const magDoor = () => !huidig || huidig.status !== 'vraag'
+    || new Date(huidig.vraag_eindigt_op) <= Date.now()
+    || (aantalTeams > 0 && antw >= aantalTeams);
+  const wachtMelding = 'Wacht tot de tijd om is, of tot alle teams hebben geantwoord.';
+  const knoppenBijwerken = () => {
+    const ok = magDoor();
+    ['volgende','onthul'].forEach(id => { const b = $(id); if (b) b.disabled = !ok; });
+  };
   const doe = async (fn, args) => {
     $('msg').textContent = '';
     const { error } = await sb.rpc(fn, { p_sessie_id: h.sessie_id, p_host_token: h.host_token, ...args });
@@ -331,6 +340,7 @@ async function bedienen(h){
   const open = id => doe('vraag_openen', { p_vraag_id: id });
   // Volgende vraag: na het bespreken van een ronde door naar de eerste vraag van de volgende ronde
   $('volgende').onclick = () => {
+    if (!magDoor()) { $('msg').textContent = wachtMelding; return; }
     const i = vragen.findIndex(v => v.id === huidig?.huidige_vraag_id);
     let v;
     if (i >= 0 && ['onthuld','tussenstand'].includes(huidig.status)) {
@@ -343,9 +353,7 @@ async function bedienen(h){
   $('onthul').onclick = () => {
     const cur = vragen.find(v => v.id === huidig?.huidige_vraag_id);
     if (!cur) { $('msg').textContent = 'Er is nog geen vraag gesteld.'; return; }
-    if (huidig.status === 'vraag' && new Date(huidig.vraag_eindigt_op) > Date.now()) {
-      $('msg').textContent = 'Wacht tot de tijd om is.'; return;
-    }
+    if (!magDoor()) { $('msg').textContent = wachtMelding; return; }
     const ronde = vragen.filter(v => v.ronde === cur.ronde);
     let doel;
     if (huidig.status === 'onthuld') {
@@ -357,7 +365,10 @@ async function bedienen(h){
   $('tussen').onclick = () => doe('status_zetten', { p_status: 'tussenstand' });
   $('klaar').onclick = () => doe('status_zetten', { p_status: 'klaar' });
   $('lijst').innerHTML = vragen.map(v => `<button class="zacht" data-id="${esc(v.id)}">R${v.ronde}·${v.nummer} — ${esc(v.tekst)}</button>`).join('');
-  $('lijst').querySelectorAll('button').forEach(b => b.onclick = () => open(b.dataset.id));
+  $('lijst').querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (!magDoor()) { $('msg').textContent = wachtMelding; return; }
+    open(b.dataset.id);
+  });
 
   volg(h.sessie_id, async s => {
     huidig = s;
@@ -368,13 +379,21 @@ async function bedienen(h){
     $('nu').innerHTML = `<p class="mut" style="margin:0">${statusTekst}</p>
       ${v ? `<h2 style="margin:.3em 0">R${v.ronde}·${v.nummer}: ${esc(v.tekst)}</h2>` : ''}
       <p style="margin:0"><span class="klok" id="klok"></span> <span id="teller" class="mut"></span></p>`;
+    $('msg').textContent = '';
     if (s.status === 'vraag') {
-      startKlok($('klok'), s.vraag_eindigt_op, () => { const k = $('klok'); if (k) k.textContent = 'Tijd om'; });
+      antw = 0;
+      startKlok($('klok'), s.vraag_eindigt_op, () => { const k = $('klok'); if (k) k.textContent = 'Tijd om'; knoppenBijwerken(); });
       herhaal(async () => {
-        const { data } = await sb.rpc('aantal_antwoorden', { p_sessie_id: h.sessie_id });
-        const t = $('teller'); if (t) t.textContent = `· ${data ?? 0} antwoorden binnen`;
+        const [{ data }, { count }] = await Promise.all([
+          sb.rpc('aantal_antwoorden', { p_sessie_id: h.sessie_id }),
+          sb.from('deelnames').select('*', { count: 'exact', head: true }).eq('sessie_id', h.sessie_id)
+        ]);
+        antw = data ?? 0; aantalTeams = count ?? 0;
+        const t = $('teller'); if (t) t.textContent = `· ${antw} van ${aantalTeams} teams hebben geantwoord`;
+        knoppenBijwerken();
       }, 1500);
     } else clearInterval(klokTimer);
+    knoppenBijwerken();
   });
 }
 
