@@ -305,6 +305,9 @@ async function hostStart(){
 }
 
 async function bedienen(h){
+  const { data: quizInfo } = await sb.from('quizzen').select('direct_onthullen').eq('id', h.quiz_id).maybeSingle();
+  const direct = !!quizInfo?.direct_onthullen; // true = antwoord meteen na elke vraag
+  let automatischGetoond = null;
   const { data: rondes } = await sb.from('rondes').select('nummer,titel,vragen(id,nummer,tekst,opties)').eq('quiz_id', h.quiz_id).order('nummer');
   const vragen = [];
   (rondes || []).forEach(r => r.vragen.sort((a,b) => a.nummer - b.nummer).forEach(v => vragen.push({ ...v, ronde: r.nummer, rtitel: r.titel })));
@@ -312,6 +315,7 @@ async function bedienen(h){
   app.innerHTML = `<main>
     <div class="balk"><h1 style="margin:0">Bediening · code <span style="color:var(--acc)">${esc(h.code)}</span></h1>
       <a class="knop zacht" href="${esc(basisUrl)}?host&nieuw">Nieuwe avond</a></div>
+    <p class="mut">${direct ? 'Deze quiz toont het goede antwoord meteen na elke vraag.' : 'Deze quiz bespreek je per ronde: druk aan het eind van een ronde op "Antwoorden bespreken".'}</p>
     <p class="mut">Open het tv-scherm op de laptop die aan de tv hangt: <a href="${esc(tvLink)}" target="_blank" style="color:var(--acc)">${esc(tvLink)}</a></p>
     <div class="kaart" id="nu"></div>
     <div class="knoppen">
@@ -331,6 +335,11 @@ async function bedienen(h){
   const knoppenBijwerken = () => {
     const ok = magDoor();
     ['volgende','onthul'].forEach(id => { const b = $(id); if (b) b.disabled = !ok; });
+    // Training-modus: zodra de vraag klaar is, komt het goede antwoord vanzelf in beeld
+    if (direct && ok && huidig?.status === 'vraag' && automatischGetoond !== huidig.huidige_vraag_id) {
+      automatischGetoond = huidig.huidige_vraag_id;
+      doe('antwoord_tonen', { p_vraag_id: huidig.huidige_vraag_id });
+    }
   };
   const doe = async (fn, args) => {
     $('msg').textContent = '';
@@ -343,7 +352,7 @@ async function bedienen(h){
     if (!magDoor()) { $('msg').textContent = wachtMelding; return; }
     const i = vragen.findIndex(v => v.id === huidig?.huidige_vraag_id);
     let v;
-    if (i >= 0 && ['onthuld','tussenstand'].includes(huidig.status)) {
+    if (i >= 0 && !direct && ['onthuld','tussenstand'].includes(huidig.status)) {
       const r = vragen[i].ronde;
       v = vragen.find((x, j) => j > i && x.ronde !== r);
     } else v = vragen[i + 1];
