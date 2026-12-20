@@ -337,10 +337,10 @@ async function bedienen(h){
     <h2>Alle vragen</h2><div class="lijst" id="lijst"></div></main>`;
   let huidig = null, antw = 0, aantalTeams = 0;
   // Pas door als de tijd om is, of als alle teams al geantwoord hebben
+  // Pas door als de tijd echt om is: teams mogen tot het laatst van antwoord wisselen
   const magDoor = () => !huidig || huidig.status !== 'vraag'
-    || new Date(huidig.vraag_eindigt_op) <= Date.now()
-    || (aantalTeams > 0 && antw >= aantalTeams);
-  const wachtMelding = 'Wacht tot de tijd om is, of tot alle teams hebben geantwoord.';
+    || new Date(huidig.vraag_eindigt_op) <= Date.now();
+  const wachtMelding = 'Wacht tot de tijd om is.';
   const knoppenBijwerken = () => {
     const ok = magDoor();
     ['volgende','onthul'].forEach(id => { const b = $(id); if (b) b.disabled = !ok; });
