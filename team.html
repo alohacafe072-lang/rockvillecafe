@@ -1344,8 +1344,10 @@ function tekenTaken(){
   const seg = `<div class="segment">
       <button class="${S.takenTab === 'taken' ? 'actief' : ''}" onclick="takenTab('taken')">Takenlijsten</button>
       <button class="${S.takenTab === 'bestellen' ? 'actief' : ''}" onclick="takenTab('bestellen')">Bestellen${aantalGevraagd ? ` (${aantalGevraagd})` : ''}</button>
+      <button class="${S.takenTab === 'archief' ? 'actief' : ''}" onclick="takenTab('archief')">Archief</button>
     </div>`;
   if (S.takenTab === 'bestellen') { $('scherm').innerHTML = seg + tekenBestellen(); return; }
+  if (S.takenTab === 'archief') { $('scherm').innerHTML = seg + tekenArchief(); return; }
   const ds = S.takenDatum, wd = werkdag();
   const isHuidig = ds === wd;
   const d = vanYmd(ds);
@@ -1611,7 +1613,7 @@ window.meetOpslaan = async (id, periode) => {
 };
 
 // ============ BESTELLEN ============
-window.takenTab = t => { S.takenTab = t; teken(); };
+window.takenTab = t => { S.takenTab = t; if (t === 'archief') S.archief = null; teken(); };
 const productVan = id => S.producten.find(p => p.id === id);
 const regelNaam = r => { const p = productVan(r.product_id); return p ? p.naam : (r.vrije_tekst || '?'); };
 const regelEenheid = r => productVan(r.product_id)?.eenheid || '';
@@ -1683,13 +1685,35 @@ function tekenBestellen(){
 
   // 4. Product aanvragen (beheer: onderaan)
 
-  // 5. Recent geleverd
-  const geleverd = S.bestel.filter(r => r.status === 'geleverd');
-  if (geleverd.length) {
-    h += `<div class="sub-kop">Geleverd (afgelopen 7 dagen)</div>`;
-    for (const r of geleverd) h += regel(r, '');
+  // 5. Geleverd staat in het archief (aparte tab), zodat het hier niet voor verwarring zorgt
+  if (S.bestel.some(r => r.status === 'geleverd')) h += `<button class="knop licht klein vol" style="margin-top:14px" onclick="takenTab('archief')">Geleverde bestellingen bekijken in het archief</button>`;
+  return h;
+}
+
+// ============ ARCHIEF (geleverd) ============
+function tekenArchief(){
+  if (!S.archief) { laadArchief(); return `<div class="leeg">Archief laden…</div>`; }
+  if (!S.archief.length) return `<div class="leeg">De afgelopen 90 dagen is er niets geleverd.</div>`;
+  let h = `<div class="sub-kop" style="margin-top:0">Geleverd (afgelopen 90 dagen)</div>`, dag = '';
+  for (const r of S.archief) {
+    const d = new Date(r.geleverd_op).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
+    if (d !== dag) { h += `<div class="sectie">${esc(d)}</div>`; dag = d; }
+    h += `<div class="kaart">
+      <div class="boven"><span class="titel">${aantalTekst(r.aantal)}× ${esc(regelNaam(r))}${regelEenheid(r) ? ` <small class="kleur-grijs">${esc(regelEenheid(r))}</small>` : ''}</span></div>
+      <div class="klein">${esc(regelLev(r))} · geleverd · ${esc(naam(r.geleverd_door))} · ${tijdKort(r.geleverd_op)}${r.notitie ? ` · <i>${esc(r.notitie)}</i>` : ''}</div>
+    </div>`;
   }
   return h;
+}
+async function laadArchief(){
+  if (S.archiefLaden) return;
+  S.archiefLaden = true;
+  const { data, error } = await db.from('bestelregels').select('*').eq('status', 'geleverd')
+    .gte('geleverd_op', new Date(Date.now() - 90 * 86400000).toISOString())
+    .order('geleverd_op', { ascending: false }).limit(500);
+  S.archiefLaden = false;
+  if (error) { toast(foutmelding(error), true); S.archief = []; } else S.archief = data || [];
+  if (S.tab === 'taken' && S.takenTab === 'archief') teken();
 }
 function productLijstHtml(){
   const z = S.bestelZoek.trim().toLowerCase();
