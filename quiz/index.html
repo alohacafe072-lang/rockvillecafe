@@ -153,7 +153,9 @@ function spelerStart(){
       <label>Teamnaam <input id="naam" maxlength="40" autocomplete="off" required></label>
       <button style="width:100%">Meedoen</button>
       <p id="msg" class="msg"></p>
-    </form></main>`;
+    </form>
+    ${store.get('quizhost') ? `<p class="midden"><a class="knop zacht" href="${esc(basisUrl)}?host">Naar de bediening</a></p>` : ''}
+    </main>`;
   $('f').onsubmit = async e => {
     e.preventDefault();
     $('msg').textContent = '';
