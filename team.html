@@ -1584,11 +1584,19 @@ window.meetVenster = (t, periode) => {
   venster(`<h3>${esc(t.tekst)}</h3>
     ${t.meting === 'temp_opt' ? `<p style="font-size:0.92rem;margin-bottom:10px">Lees het display af. Klopt het (${norm})? Tik dan gewoon op Opslaan. Wijkt het af, vul dan de temperatuur in.</p>` : ''}
     ${t.meting === 'temp' || t.meting === 'temp_opt' ? `<label class="veld"><span>${t.meting === 'temp_opt' ? 'Temperatuur (alleen bij afwijking)' : 'Gemeten temperatuur (°C)' + (norm ? ' · norm ' + norm : '')}</span>
-      <input id="mWaarde" type="text" inputmode="decimal" placeholder="Bijv. 4 of -19" style="font-size:1.4rem;text-align:center" oninput="meetCheck('${t.id}')"></label>
+      <div class="rij" style="gap:6px"><button type="button" class="knop licht" style="flex:0 0 auto;font-size:1.3rem;padding:0 16px" onclick="meetMin('${t.id}')" title="Min-teken (voor vriezers)">−</button>
+      <input id="mWaarde" type="text" inputmode="decimal" placeholder="Bijv. 4 of -19" style="font-size:1.4rem;text-align:center;flex:1" oninput="meetCheck('${t.id}')"></div></label>
+      <small style="display:block;margin:-6px 0 10px;opacity:.75">Vriezer? Tik op − voor een minteken.</small>
       <div id="mAfwijking" class="melding verborgen" style="border-color:var(--rood-licht)"><b>Buiten de norm.</b> ${esc(t.bij_afwijking || 'Neem maatregelen en schrijf op wat je hebt gedaan.')}</div>` : ''}
     <label class="veld"><span id="mOpmLabel">Opmerking (optioneel)</span><input id="mOpm" placeholder="${t.meting ? 'Bijv. producten verplaatst, monteur gebeld' : 'Bijv. geleegd op 12 december'}"></label>
     <div class="knoppen"><button class="knop ok" onclick="meetOpslaan('${t.id}','${periode}')">Opslaan</button><button class="knop licht" onclick="sluitVenster()">Annuleren</button></div>`);
   setTimeout(() => $('mWaarde')?.focus(), 50);
+};
+// iPhone-cijfertoetsenbord heeft geen minteken: deze knop zet het ervoor (of haalt het weg)
+window.meetMin = id => {
+  const el = $('mWaarde'); const v = (el.value || '').trim().replace('−', '-');
+  el.value = v.startsWith('-') ? v.slice(1) : '-' + v;
+  el.focus(); meetCheck(id);
 };
 window.meetCheck = id => {
   const t = S.taken.find(x => x.id === id), w = parseFloat(($('mWaarde').value || '').replace(',', '.').replace('−', '-'));
