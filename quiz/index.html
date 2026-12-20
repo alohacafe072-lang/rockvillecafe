@@ -53,6 +53,10 @@ button:disabled{opacity:.45;cursor:default}
 .tv .klok{font-size:clamp(40px,6vw,96px)}
 .tv .stand{font-size:clamp(20px,2.4vw,40px)}
 .qr{background:#fff;padding:16px;border-radius:16px;display:inline-block}
+.popup{position:fixed;inset:0;z-index:20;display:grid;place-items:center;text-align:center;padding:24px;color:#fff}
+.popup.ok{background:var(--ok)}.popup.fout{background:var(--bad)}.popup.leeg{background:#3a3170}
+.popup .uitslag{font-size:clamp(48px,14vw,96px);color:#fff}
+.popup p{font-size:20px;margin:.4em 0}
 .uitslag{font-size:clamp(26px,6vw,44px);font-weight:800}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -108,6 +112,9 @@ function volg(sessieId, cb){
   poll();
   setInterval(poll, 2000);
 }
+
+// Vraagt de server de vraag af te ronden (alleen training-modus, alleen als tijd om is of iedereen antwoordde)
+const afronden = id => { sb.rpc('vraag_afronden', { p_sessie_id: id }); setTimeout(() => sb.rpc('vraag_afronden', { p_sessie_id: id }), 1200); };
 
 let klokTimer = null;
 function startKlok(el, eind, naAfloop){
@@ -186,10 +193,12 @@ async function toonSpeler(team, s){
         const { error } = await sb.rpc('antwoord_geven', { p_team_token: team.team_token, p_sessie_id: team.sessie_id, p_keuze: i });
         if (error) { $('msg').textContent = error.message; return; }
         keuze = i; teken();
+        afronden(team.sessie_id);
       });
       startKlok($('klok'), s.vraag_eindigt_op, () => {
         el.querySelectorAll('.optie').forEach(b => b.disabled = true);
         const m = $('msg'); if (m) m.textContent = 'De tijd is om!';
+        afronden(team.sessie_id);
       });
     };
     teken();
@@ -203,9 +212,9 @@ async function toonSpeler(team, s){
     const v = await haalVraag(s.huidige_vraag_id);
     const m = mijn && mijn[0];
     const goed = m && m.is_juist;
-    el.innerHTML = `<div class="kaart midden">
-      <p class="uitslag" style="color:${goed ? 'var(--ok)' : 'var(--bad)'}">${!m ? 'Geen antwoord gegeven' : goed ? 'Goed!' : 'Helaas…'}</p>
-      <p>Het juiste antwoord: <strong>${LET[juist]} · ${esc(v.opties[juist])}</strong></p></div>`;
+    el.innerHTML = `<div class="popup ${!m ? 'leeg' : goed ? 'ok' : 'fout'}"><div>
+      <p class="uitslag">${!m ? 'Te laat!' : goed ? 'Goed!' : 'Helaas…'}</p>
+      <p>Het juiste antwoord:</p><p><strong>${LET[juist]} · ${esc(v.opties[juist])}</strong></p></div></div>`;
     return;
   }
   if (s.status === 'tussenstand' || s.status === 'klaar') {
@@ -261,7 +270,7 @@ async function toonTv(s){
       <p class="mut midden" style="font-size:clamp(18px,2vw,32px);margin-top:3vh" id="teller"></p>`;
     const { count } = await sb.from('deelnames').select('*', { count: 'exact', head: true }).eq('sessie_id', s.id);
     if (s.status === 'vraag') {
-      startKlok($('klok'), s.vraag_eindigt_op, () => { const k = $('klok'); if (k) k.textContent = 'Tijd!'; });
+      startKlok($('klok'), s.vraag_eindigt_op, () => { const k = $('klok'); if (k) k.textContent = 'Tijd!'; afronden(s.id); });
       herhaal(async () => {
         const { data } = await sb.rpc('aantal_antwoorden', { p_sessie_id: s.id });
         const t = $('teller'); if (t) t.textContent = `${data ?? 0} van ${count ?? 0} teams hebben geantwoord`;
