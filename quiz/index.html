@@ -363,6 +363,7 @@ async function bedienen(h){
     const cur = vragen.find(v => v.id === huidig?.huidige_vraag_id);
     if (!cur) { $('msg').textContent = 'Er is nog geen vraag gesteld.'; return; }
     if (!magDoor()) { $('msg').textContent = wachtMelding; return; }
+    if (direct) { doe('antwoord_tonen', { p_vraag_id: cur.id }); return; }
     const ronde = vragen.filter(v => v.ronde === cur.ronde);
     let doel;
     if (huidig.status === 'onthuld') {
