@@ -159,6 +159,15 @@ section { padding:100px 40px; max-width:1200px; margin:0 auto; }
 /* NIEUWS */
 #nieuws-section { padding-top:100px; }
 .behold-wrap { margin:0; }
+.behold-wrap[hidden] { display:none; }
+.social-grid.zonder-foto { grid-template-columns:1fr; max-width:640px; }
+.insta-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.insta-grid a { position:relative; display:block; aspect-ratio:1; overflow:hidden; background:var(--dark); border:1px solid rgba(107,33,214,0.15); }
+.insta-grid img { width:100%; height:100%; object-fit:cover; display:block; transition:transform 0.4s, filter 0.4s; }
+.insta-grid a:hover img, .insta-grid a:focus-visible img { transform:scale(1.05); filter:brightness(1.1); }
+.insta-grid a:focus-visible { outline:2px solid var(--purple-glow); outline-offset:2px; }
+.insta-grid .video::after { content:''; position:absolute; top:8px; right:8px; border-style:solid; border-width:7px 0 7px 12px; border-color:transparent transparent transparent #fff; filter:drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+@media (prefers-reduced-motion:reduce) { .insta-grid img { transition:none; } }
 .social-grid { display:grid; grid-template-columns:minmax(0,420px) minmax(0,1fr); gap:56px; align-items:center; max-width:1000px; margin:0 auto; }
 .social-tekst { text-align:center; }
 .social-tekst .section-title { text-align:inherit; }
@@ -558,14 +567,8 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
 <!-- VOLG ONS -->
 <section id="social-section">
   <div class="social-grid">
-  <div class="behold-wrap">
-    <behold-widget feed-id="rIDl73NoXWAcHZKQKjSt"></behold-widget>
-    <script>
-      (() => {
-        const d=document,s=d.createElement("script");s.type="module";
-        s.src="https://w.behold.so/widget.js";d.head.append(s);
-      })();
-    </script>
+  <div class="behold-wrap" id="instaWrap" hidden>
+    <div class="insta-grid" id="instaGrid"></div>
   </div>
   <div class="social-tekst">
   <p class="section-label">Blijf op de hoogte</p>
@@ -1301,5 +1304,26 @@ footer { background:var(--dark); border-top:1px solid rgba(107,33,214,0.15); pad
   }
 </script>
 
+<script>
+// Instagram-foto's: via onze eigen server (1× per dag ververst), geen Behold-widget meer
+(async () => {
+  const wrap = document.getElementById('instaWrap'), grid = document.getElementById('instaGrid');
+  const vak = wrap && wrap.closest('.social-grid');
+  const verberg = () => { if (vak) vak.classList.add('zonder-foto'); };
+  try {
+    const r = await fetch('/api/instagram');
+    const { posts } = await r.json();
+    const ok = (posts || []).filter(p => p.thumbnailUrl || p.mediaUrl).slice(0, 6);
+    if (!ok.length) return verberg();
+    const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+    grid.innerHTML = ok.map(p => {
+      const img = p.mediaType === 'VIDEO' ? (p.thumbnailUrl || p.mediaUrl) : (p.mediaUrl || p.thumbnailUrl);
+      const alt = esc((p.caption || 'Instagram-post van Rockville').split('\n')[0].slice(0, 120));
+      return `<a href="${esc(p.permalink || 'https://www.instagram.com/rockvillecafe/')}" target="_blank" rel="noopener" class="${p.mediaType === 'VIDEO' ? 'video' : ''}"><img src="${esc(img)}" alt="${alt}" loading="lazy" onerror="this.closest('a').remove()"></a>`;
+    }).join('');
+    wrap.hidden = false;
+  } catch (e) { verberg(); }
+})();
+</script>
 </body>
 </html>
